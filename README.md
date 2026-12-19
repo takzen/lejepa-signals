@@ -25,7 +25,7 @@ See [PLAN.md](PLAN.md) for the complete phase-by-phase research and engineering 
 
 | Phase | Milestone | Status |
 | :--- | :--- | :--- |
-| Phase 0 | Pure-PyTorch SIGReg + statistical verification (`SIGReg` vs `VICReg`) | Planned |
+| Phase 0 | Pure-PyTorch SIGReg + statistical verification (`SIGReg` vs `VICReg`) | Done |
 | Phase 1 | Masked Temporal LeJEPA on synthetic multi-sensor drive/thermal plant | Planned |
 | Phase 2 | Head-to-head SSL benchmark (`LeJEPA` vs `VICReg` vs `EMA-JEPA` vs `MAE`) | Planned |
 | Phase 3 | Real public industrial vibration benchmark (CWRU / bearing faults) | Planned |

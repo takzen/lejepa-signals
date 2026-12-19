@@ -1,0 +1,22 @@
+[project]
+name = "lejepa-signals"
+version = "0.1.0"
+description = "Self-supervised Joint-Embedding Predictive Architecture (LeJEPA + SIGReg) for physical, hardware, and industrial time-series signals"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib>=3.10.0",
+    "numpy>=2.2.0",
+    "scipy>=1.15.0",
+    "torch>=2.7.0",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu128" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
