@@ -1,0 +1,32 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local artifacts, datasets, checkpoints, plots
+data/
+datasets/
+outputs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+*.csv
+*.mat
+
+# Firmware build outputs
+firmware/*/build/
+*.elf
+*.hex
+*.bin
+*.map
+*.o
+
+# Local notes / drafts / IDE
+GEMINI.md
+wpisy/
+.vscode/
+.idea/
+*.log
