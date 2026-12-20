@@ -280,11 +280,31 @@
       font-variant-numeric: tabular-nums;
     }
     .pill.w-p0 { width: 320px; flex: 0 0 320px; }
-    .pill.w-p1 { width: 268px; flex: 0 0 268px; }
+    .pill.w-p1 { width: 276px; flex: 0 0 276px; padding: 4px 8px; }
     .pill.w-p2 { width: 356px; flex: 0 0 356px; }
     .pill.w-p3 { width: 400px; flex: 0 0 400px; }
-    .pill.w-p4 { width: 348px; flex: 0 0 348px; }
-    .pill.w-p5 { width: 348px; flex: 0 0 348px; }
+    .pill.w-p4 { width: 356px; flex: 0 0 356px; padding: 4px 8px; }
+    .pill.w-p5 { width: 356px; flex: 0 0 356px; padding: 4px 8px; }
+    .pill-grid-3 {
+      display: inline-grid;
+      grid-template-columns: 74px 116px 66px;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .pill-grid-4 {
+      display: inline-grid;
+      grid-template-columns: 68px 88px 116px 64px;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .pill-cell {
+      text-align: center;
+      border-right: 1px solid var(--border);
+      padding: 0 4px;
+      overflow: hidden;
+    }
+    .pill-cell.num { text-align: right; padding-right: 8px; }
+    .pill-cell:last-child { border-right: none; font-weight: 700; }
     @media (max-width: 720px) {
       .pill, .pill.w-p0, .pill.w-p1, .pill.w-p2, .pill.w-p3, .pill.w-p4, .pill.w-p5 {
         width: 100%;
@@ -400,7 +420,7 @@
         <button id="btnP1Play" class="btn-play"></button>
         <button id="btnP1Reset" class="sec btn-reset"></button>
         <select id="selP1Fault" aria-label="Fault scenario" style="width:240px"></select>
-        <span id="p1Pill" class="pill w-p1"></span>
+        <span id="p1Pill" class="pill w-p1 pill-grid-3"><span id="p1T" class="pill-cell num"></span><span id="p1S" class="pill-cell num"></span><span id="p1St" class="pill-cell"></span></span>
       </div>
       <div class="ctrl-scrub">
         <span class="scrub-time">0.0s</span>
@@ -481,7 +501,7 @@
         <button id="btnP4J1" class="sec"></button>
         <button id="btnP4J2" class="sec"></button>
         <button id="btnP4J3" class="sec"></button>
-        <span id="p4Pill" class="pill w-p4"></span>
+        <span id="p4Pill" class="pill w-p4 pill-grid-4"><span id="p4T" class="pill-cell num"></span><span id="p4Seg" class="pill-cell"></span><span id="p4S" class="pill-cell num"></span><span id="p4St" class="pill-cell"></span></span>
       </div>
       <div class="ctrl-scrub">
         <span class="scrub-time">1.3s</span>
@@ -514,7 +534,7 @@
         <button id="btnP5J2" class="sec"></button>
         <button id="btnP5J3" class="sec"></button>
         <button id="btnP5J4" class="sec"></button>
-        <span id="p5Pill" class="pill w-p5"></span>
+        <span id="p5Pill" class="pill w-p5 pill-grid-4"><span id="p5T" class="pill-cell num"></span><span id="p5Seg" class="pill-cell"></span><span id="p5S" class="pill-cell num"></span><span id="p5St" class="pill-cell"></span></span>
       </div>
       <div class="ctrl-scrub">
         <span class="scrub-time">0.0s</span>
@@ -962,8 +982,10 @@ function renderP1() {
 
   const curT = run.t[p1Idx], curSurp = run.jepa[p1Idx], isAlarm = curSurp > P1.thresh;
   const pill = document.getElementById("p1Pill");
-  pill.textContent = `t=${curT.toFixed(1).padStart(4, " ")}s | Surp=${curSurp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
-  pill.className = "pill w-p1 " + (isAlarm ? "alarm" : "ok");
+  document.getElementById("p1T").textContent = `t=${curT.toFixed(1)}s`;
+  document.getElementById("p1S").textContent = `Surp=${curSurp.toFixed(2)}`;
+  document.getElementById("p1St").textContent = isAlarm ? "ALARM" : "OK";
+  pill.className = "pill w-p1 pill-grid-3 " + (isAlarm ? "alarm" : "ok");
 
   // Left: Top = live waveforms, Bottom = 37-channel unsupervised skill bars
   let ctx = cP1Sig, W = ctx.logicalW, H = ctx.logicalH;
@@ -1406,8 +1428,11 @@ function renderP4() {
 
   const segName = p4Idx < 200 ? "Healthy" : (p4Idx < 400 ? "Brownout" : (p4Idx < 600 ? "Stuck" : "Drop"));
   const pill = document.getElementById("p4Pill");
-  pill.textContent = `t=${(p4Idx * P4.dt).toFixed(1).padStart(4, " ")}s | ${segName.padEnd(8, " ")} | Surp=${surp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
-  pill.className = "pill w-p4 " + (isAlarm ? "alarm" : "ok");
+  document.getElementById("p4T").textContent = `t=${(p4Idx * P4.dt).toFixed(1)}s`;
+  document.getElementById("p4Seg").textContent = segName;
+  document.getElementById("p4S").textContent = `Surp=${surp.toFixed(2)}`;
+  document.getElementById("p4St").textContent = isAlarm ? "ALARM" : "OK";
+  pill.className = "pill w-p4 pill-grid-4 " + (isAlarm ? "alarm" : "ok");
 
   // Left: Animated ATxmega board + 6 real live ADC channel bars + alarm status bar
   let ctx = cP4Board, W = ctx.logicalW, H = ctx.logicalH;
@@ -1431,18 +1456,18 @@ function renderP4() {
     ctx.fillText(String(Math.round(val)), W - 14, ry + 11);
   });
 
-  // Unsupervised discovery + live status strip
+  // Unsupervised discovery + live status strip (fixed X columns — zero horizontal jitter)
   ctx.fillStyle = isAlarm ? "rgba(239,68,68,0.14)" : "rgba(245,158,11,0.10)";
   ctx.strokeStyle = isAlarm ? "#ef4444" : "#f59e0b"; ctx.lineWidth = 1.2;
   ctx.fillRect(16, 222, W - 32, 32); ctx.strokeRect(16, 222, W - 32, 32);
   ctx.fillStyle = isAlarm ? "#ef4444" : "#f59e0b";
-  ctx.font = "700 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
-  ctx.fillText(
-    isAlarm
-      ? `ALARM — cmd=${String(uCmd).padStart(3, " ")} vs hw=${String(uHw).padStart(3, " ")} (Surp ${surp.toFixed(2).padStart(5, " ")} > ${P4.thresh.toFixed(2)})`
-      : `OK — cmd=${String(uCmd).padStart(3, " ")}, PA0=${String(Math.round(adc[0])).padStart(4, " ")} (Surp ${surp.toFixed(2).padStart(5, " ")} <= ${P4.thresh.toFixed(2)})`,
-    W * 0.5, 242
-  );
+  ctx.font = "700 10.2px ui-monospace, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(isAlarm ? "ALARM" : "OK", 26, 242);
+  ctx.fillText(`cmd=${String(uCmd).padStart(3, " ")}  hw=${String(uHw).padStart(3, " ")}`, 86, 242);
+  ctx.fillText(`PA0=${String(Math.round(adc[0])).padStart(4, " ")}`, 224, 242);
+  ctx.textAlign = "right";
+  ctx.fillText(`Surp ${surp.toFixed(2).padStart(5, " ")} / ${P4.thresh.toFixed(2)}`, W - 26, 242);
 
   ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
   ctx.fillRect(16, 266, W - 32, 36); ctx.strokeRect(16, 266, W - 32, 36);
@@ -1566,8 +1591,11 @@ function renderP5() {
   const segNames = ["Healthy", "Stiction", "PV Drift", "LoadJump", "GainDrop"];
   const segName = segNames[fm] || "Healthy";
   const pill = document.getElementById("p5Pill");
-  pill.textContent = `t=${(p5Idx * P5.dt).toFixed(1).padStart(4, " ")}s | ${segName.padEnd(8, " ")} | Surp=${surp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
-  pill.className = "pill w-p5 " + (isAlarm ? "alarm" : "ok");
+  document.getElementById("p5T").textContent = `t=${(p5Idx * P5.dt).toFixed(1)}s`;
+  document.getElementById("p5Seg").textContent = segName;
+  document.getElementById("p5S").textContent = `Surp=${surp.toFixed(2)}`;
+  document.getElementById("p5St").textContent = isAlarm ? "ALARM" : "OK";
+  pill.className = "pill w-p5 pill-grid-4 " + (isAlarm ? "alarm" : "ok");
 
   // Left: Animated OpenPLC loop + 6 live Modbus TCP registers + write-back status
   let ctx = cP5Plc, W = ctx.logicalW, H = ctx.logicalH;
@@ -1600,19 +1628,18 @@ function renderP5() {
     ctx.fillText(txt, W - 14, ry + 11);
   });
 
-  // Live Modbus TCP write-back bar (%MD7 Score, %QX0.1 FaultFlag, %MD10 Heartbeat)
+  // Live Modbus TCP write-back bar (fixed X columns — zero horizontal jitter)
   const hb = (p5Idx + 1) * 2;
   ctx.fillStyle = isAlarm ? "rgba(239,68,68,0.14)" : "rgba(245,158,11,0.10)";
   ctx.strokeStyle = isAlarm ? "#ef4444" : "#f59e0b"; ctx.lineWidth = 1.2;
   ctx.fillRect(16, 216, W - 32, 32); ctx.strokeRect(16, 216, W - 32, 32);
   ctx.fillStyle = isAlarm ? "#ef4444" : "#f59e0b";
-  ctx.font = "700 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
-  ctx.fillText(
-    isAlarm
-      ? `WRITE-BACK: %QX0.1=TRUE · %MD7=${surp.toFixed(2).padStart(5, " ")} > ${P5.thresh.toFixed(2)} · HB=${String(hb).padStart(4, " ")}`
-      : `WRITE-BACK: %QX0.1=FALSE · %MD7=${surp.toFixed(2).padStart(5, " ")} <= ${P5.thresh.toFixed(2)} · HB=${String(hb).padStart(4, " ")}`,
-    W * 0.5, 236
-  );
+  ctx.font = "700 10.2px ui-monospace, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(`%QX0.1=${isAlarm ? "TRUE " : "FALSE"}`, 26, 236);
+  ctx.fillText(`%MD7=${surp.toFixed(2).padStart(5, " ")} / ${P5.thresh.toFixed(2)}`, 164, 236);
+  ctx.textAlign = "right";
+  ctx.fillText(`HB=${String(hb).padStart(4, " ")}`, W - 26, 236);
 
   ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
   ctx.fillRect(16, 260, W - 32, 42); ctx.strokeRect(16, 260, W - 32, 42);
