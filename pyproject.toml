@@ -3,6 +3,8 @@ name = "lejepa-signals"
 version = "0.1.0"
 description = "Self-supervised Joint-Embedding Predictive Architecture (LeJEPA + SIGReg) for physical, hardware, and industrial time-series signals"
 readme = "README.md"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "asyncua>=2.2.0",

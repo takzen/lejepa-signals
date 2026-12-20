@@ -1,5 +1,7 @@
 # LeJEPA-Signals
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **Self-supervised Joint-Embedding Predictive Architecture (LeJEPA + SIGReg) for multi-channel physical, hardware, and industrial time-series signals.**
 
 **Interactive Visual Results Page (PL / EN):** [takzen.github.io/lejepa-signals](https://takzen.github.io/lejepa-signals/)
@@ -64,4 +66,4 @@ uv run python 06_tia_portal_bridge.py --mode modbus --host 127.0.0.1 --port 502
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT + NO CLAUDE License (`MITNC-1.0`, SPDX: `LicenseRef-MITNC-1.0`). See [LICENSE](LICENSE).
