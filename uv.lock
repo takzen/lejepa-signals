@@ -527,6 +527,7 @@ dependencies = [
     { name = "asyncua" },
     { name = "matplotlib" },
     { name = "numpy" },
+    { name = "pymodbus" },
     { name = "pyserial" },
     { name = "scipy" },
     { name = "torch" },
@@ -537,6 +538,7 @@ requires-dist = [
     { name = "asyncua", specifier = ">=2.2.0" },
     { name = "matplotlib", specifier = ">=3.10.0" },
     { name = "numpy", specifier = ">=2.2.0" },
+    { name = "pymodbus", specifier = ">=3.16.3" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "scipy", specifier = ">=1.15.0" },
     { name = "torch", specifier = ">=2.7.0", index = "https://download.pytorch.org/whl/cu128" },
@@ -1001,6 +1003,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cb/27/eeb9f307bf07060f3d9f9aa0fb8c15b01bdfded0a941e4b2719c7f94cacd/pycparser-3.12.tar.gz", hash = "sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6", size = 158785 }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl", hash = "sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e", size = 62600 },
+]
+
+[[package]]
+name = "pymodbus"
+version = "3.16.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/47/968782f74b2c7aaaddd36c42d72a91fa820f764fff26444856926af14fb8/pymodbus-3.16.3.tar.gz", hash = "sha256:4f1c36b764304356e13a74732f85175c5f661aceaa25b7e7dd0faa340ac03a15", size = 172217 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6a/18/f4abca80dcede5cdf23a5d43a57b1c33b3c744b4280be83fd433d820da6a/pymodbus-3.16.3-py3-none-any.whl", hash = "sha256:d749cd0638cc0c61e52f798cbba992725a4597e4a1717ec9776393fdc9b05f8e", size = 169883 },
 ]
 
 [[package]]

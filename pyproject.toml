@@ -8,6 +8,7 @@ dependencies = [
     "asyncua>=2.2.0",
     "matplotlib>=3.10.0",
     "numpy>=2.2.0",
+    "pymodbus>=3.16.3",
     "pyserial>=3.5",
     "scipy>=1.15.0",
     "torch>=2.7.0",

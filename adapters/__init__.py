@@ -5,6 +5,7 @@ from .tia_portal import (
     TIA_FAULT_NAMES,
     TIA_OBS_CHANNELS,
     LocalTIAPlantClient,
+    ModbusPLCClient,
     OPCUAPLCClient,
     PLCBridgeClient,
     PLCSample,
@@ -28,6 +29,7 @@ from .xmega_cdc import (
 __all__ = [
     "ChannelNormalizer",
     "LocalTIAPlantClient",
+    "ModbusPLCClient",
     "OPCUAPLCClient",
     "OnlineWindowBuffer",
     "PLCBridgeClient",

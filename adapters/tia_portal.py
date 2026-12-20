@@ -651,6 +651,142 @@ class Snap7PLCClient:
 
 
 # ---------------------------------------------------------------------------
+# 3b. Live OpenPLC v3 / Industrial Modbus TCP Client (pymodbus)
+# ---------------------------------------------------------------------------
+
+
+class ModbusPLCClient:
+    """Live Modbus TCP client for OpenPLC v3 (plc/openplc_jepa_plant.st) or any PLC.
+
+    Uses OpenPLC v3 standard located-variable Modbus map:
+      - %MD0..%MD10 : Holding Regs 2048..2069 (9 x float32 + 2 x int32, big-endian)
+      - %MW0        : Holding Reg  1024       (FaultMode int16)
+      - %QX0.0..0.2 : Coils        0..2       (AutoSweep, JEPA_FaultFlag, ResetPlant)
+    """
+
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 502,
+        dt: float = 0.05,
+        timeout: float = 2.0,
+    ) -> None:
+        self.host = host
+        self.port = int(port)
+        self.dt = float(dt)
+        self.timeout = float(timeout)
+        self._client: Any = None
+        self._last_cycle: int | None = None
+
+    def connect(self) -> None:
+        import socket
+        from pymodbus.client import ModbusTcpClient
+
+        # Only trigger OpenPLC interactive start_modbus() if Modbus port is not yet open
+        port_open = False
+        try:
+            with socket.create_connection((self.host, self.port), timeout=0.4):
+                port_open = True
+        except OSError:
+            port_open = False
+
+        if not port_open:
+            try:
+                with socket.create_connection((self.host, 43628), timeout=0.5) as s:
+                    s.sendall(f"start_modbus({self.port})\n".encode("ascii"))
+                    time.sleep(0.35)
+            except OSError:
+                pass
+
+        self._client = ModbusTcpClient(self.host, port=self.port, timeout=self.timeout)
+        if not self._client.connect():
+            raise ConnectionError(
+                f"Could not connect to Modbus TCP PLC at {self.host}:{self.port}."
+            )
+        self._last_cycle = None
+
+    def close(self) -> None:
+        if self._client is not None:
+            try:
+                self._client.close()
+            except Exception:
+                pass
+        self._client = None
+
+    def __enter__(self) -> ModbusPLCClient:
+        self.connect()
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def read_next_sample(self, timeout: float = 2.0) -> PLCSample:
+        deadline = time.perf_counter() + timeout
+        while True:
+            rr = self._client.read_holding_registers(2048, count=22)
+            rm = self._client.read_holding_registers(1024, count=1)
+            if rr.isError() or rm.isError():
+                raise RuntimeError(f"Modbus read error: {rr} / {rm}")
+            raw = struct.pack(">" + "H" * 22, *rr.registers)
+            floats = struct.unpack(">9f", raw[:36])
+            cyc, _hb = struct.unpack(">2i", raw[36:44])
+            fmode = struct.unpack(">h", struct.pack(">H", rm.registers[0]))[0]
+            if self._last_cycle is None or cyc != self._last_cycle:
+                self._last_cycle = cyc
+                return PLCSample(
+                    setpoint=float(floats[0]),
+                    obs=np.array(floats[1:7], dtype=np.float32),
+                    cycle_count=int(cyc),
+                    fault_mode=int(fmode),
+                    timestamp=time.perf_counter(),
+                )
+            if time.perf_counter() >= deadline:
+                raise TimeoutError(
+                    f"OpenPLC CycleCount stuck at {cyc} for >{timeout:.1f}s."
+                )
+            time.sleep(0.004)
+
+    def set_fault_mode(self, mode: int) -> None:
+        res = self._client.write_register(1024, int(mode) & 0xFFFF)
+        if res.isError():
+            raise RuntimeError(f"Modbus write FaultMode failed: {res}")
+
+    def set_auto_sweep(self, enabled: bool) -> None:
+        res = self._client.write_coil(0, bool(enabled))
+        if res.isError():
+            raise RuntimeError(f"Modbus write AutoSweep failed: {res}")
+
+    def set_setpoint(self, setpoint: float) -> None:
+        words = list(struct.unpack(">2H", struct.pack(">f", float(setpoint))))
+        res = self._client.write_registers(2048, words)
+        if res.isError():
+            raise RuntimeError(f"Modbus write Setpoint failed: {res}")
+
+    def reset_plant(self) -> None:
+        res = self._client.write_coil(2, True)
+        if res.isError():
+            raise RuntimeError(f"Modbus write ResetPlant failed: {res}")
+        time.sleep(0.10)
+
+    def write_diagnostics(
+        self,
+        anomaly_score: float,
+        threshold: float,
+        fault_flag: bool,
+        heartbeat: int,
+    ) -> None:
+        score_words = list(
+            struct.unpack(">4H", struct.pack(">2f", float(anomaly_score), float(threshold)))
+        )
+        hb_words = list(struct.unpack(">2H", struct.pack(">i", int(heartbeat))))
+        r1 = self._client.write_registers(2062, score_words)
+        r2 = self._client.write_registers(2068, hb_words)
+        r3 = self._client.write_coil(1, bool(fault_flag))
+        if r1.isError() or r2.isError() or r3.isError():
+            raise RuntimeError(f"Modbus write diagnostics failed: {r1} / {r2} / {r3}")
+
+
+# ---------------------------------------------------------------------------
 # 4. Tier 1 Offline Parser & Exporter for Siemens TIA Portal Trace CSV
 # ---------------------------------------------------------------------------
 

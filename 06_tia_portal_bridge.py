@@ -1,22 +1,25 @@
-"""Phase 5: Siemens TIA Portal Industrial Bridge (OPC UA / S7 / Trace CSV / Sim).
+"""Phase 5: Industrial PLC Bridge — OpenPLC v3 (Modbus TCP) & Siemens TIA Portal (OPC UA / S7 / CSV).
 
-Connects pure-PyTorch LeJEPA + SIGReg directly to a Siemens S7-1500 / S7-1200 /
-PLCSIM Advanced closed-loop process (plc/TIA_JEPA_Plant.scl):
+Connects pure-PyTorch LeJEPA + SIGReg directly to a live 20 Hz cyclic IEC 61131-3
+industrial PLC (OpenPLC v3 via plc/openplc_jepa_plant.st, or Siemens S7-1500 /
+PLCSIM Advanced via plc/TIA_JEPA_Plant.scl):
   - Exogenous action (act)   : Setpoint (20..80 %)
   - Observed PLC tags (obs)  : ProcessValue, ValveOutput, MotorCurrent, TempSensor,
-                               AuxNoise1, AuxNoise2 (6 channels @ 20 Hz OB30)
-  - Live PLC Write-Back (DB) : JEPA_AnomalyScore (REAL), JEPA_Threshold (REAL),
+                               AuxNoise1, AuxNoise2 (6 channels @ 20 Hz / 50 ms)
+  - Live PLC Write-Back      : JEPA_AnomalyScore (REAL), JEPA_Threshold (REAL),
                                JEPA_FaultFlag (BOOL), JEPA_Heartbeat (DINT)
 
 Modes:
-  1. --mode opcua --endpoint opc.tcp://192.168.0.10:4840
+  1. --mode modbus --host 127.0.0.1 --port 502
+       Live closed-loop bridge to OpenPLC v3 (IEC 61131-3 ST + Modbus TCP).
+  2. --mode opcua --endpoint opc.tcp://192.168.0.10:4840
        Live closed-loop bridge to Siemens TIA Portal + PLCSIM Advanced / S7-1500.
-  2. --mode s7 --host 192.168.0.10 --db 1
+  3. --mode s7 --host 192.168.0.10 --db 1
        Live PUT/GET S7 protocol bridge (requires python-snap7).
-  3. --mode trace-csv --csv path/to/tia_trace.csv
+  4. --mode trace-csv --csv path/to/tia_trace.csv
        Tier 1 offline analysis of Siemens TIA Portal Trace .csv exports.
-  4. --mode sim
-       Bit-faithful local twin of plc/TIA_JEPA_Plant.scl for instant verification.
+  5. --mode sim
+       Bit-faithful local twin of the 50 ms PLC plant for instant verification.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from adapters import (
     TIA_OBS_CHANNELS,
     ChannelNormalizer,
     LocalTIAPlantClient,
+    ModbusPLCClient,
     OPCUAPLCClient,
     OnlineWindowBuffer,
     PLCBridgeClient,
@@ -704,14 +708,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Phase 5: Siemens TIA Portal LeJEPA Bridge")
     parser.add_argument(
         "--mode",
-        choices=("opcua", "s7", "trace-csv", "sim"),
-        default="sim",
-        help="Transport backend: opcua (PLCSIM Advanced/S7-1500), s7 (snap7), trace-csv (offline), sim (local twin)",
+        choices=("modbus", "opcua", "s7", "trace-csv", "sim"),
+        default="modbus",
+        help="Transport backend: modbus (OpenPLC v3 / Modbus TCP), opcua (TIA/PLCSIM Adv), s7 (snap7), trace-csv (offline), sim (local twin)",
     )
     parser.add_argument("--endpoint", default="opc.tcp://192.168.0.10:4840", help="OPC UA server URL")
     parser.add_argument("--db-name", default="DB_JEPA_Plant", help="OPC UA DB name in TIA Portal")
     parser.add_argument("--ns", type=int, default=3, help="Siemens OPC UA namespace index (default 3)")
-    parser.add_argument("--host", default="192.168.0.10", help="PLC IP for --mode s7")
+    parser.add_argument("--host", default="127.0.0.1", help="PLC IP for --mode modbus or --mode s7")
+    parser.add_argument("--port", type=int, default=502, help="Modbus TCP port for --mode modbus (default 502)")
     parser.add_argument("--db", type=int, default=1, help="DB number for --mode s7")
     parser.add_argument("--csv", type=str, default="", help="Path to TIA Portal Trace .csv (--mode trace-csv)")
     parser.add_argument("--collect-sec", type=float, default=60.0, help="Healthy acquisition duration [s] @ 20 Hz")
@@ -734,8 +739,11 @@ def main() -> None:
     n_collect = max(400, int(round(args.collect_sec / dt)))
     seg_steps = max(100, int(round(args.seg_sec / dt)))
 
-    if args.mode == "opcua":
-        client: PLCBridgeClient = OPCUAPLCClient(
+    if args.mode == "modbus":
+        client: PLCBridgeClient = ModbusPLCClient(host=args.host, port=args.port, dt=dt)
+        mode_label = f"OpenPLC v3 Modbus TCP {args.host}:{args.port}"
+    elif args.mode == "opcua":
+        client = OPCUAPLCClient(
             endpoint=args.endpoint, db_name=args.db_name, ns_index=args.ns, dt=dt
         )
         mode_label = f"OPC UA {args.endpoint}"

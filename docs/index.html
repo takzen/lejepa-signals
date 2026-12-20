@@ -284,9 +284,9 @@
     .pill.w-p2 { width: 356px; flex: 0 0 356px; }
     .pill.w-p3 { width: 400px; flex: 0 0 400px; }
     .pill.w-p4 { width: 348px; flex: 0 0 348px; }
-    .pill.w-p5 { width: auto; flex: 0 0 auto; margin-left: 0; white-space: nowrap; }
+    .pill.w-p5 { width: 348px; flex: 0 0 348px; }
     @media (max-width: 720px) {
-      .pill, .pill.w-p0, .pill.w-p1, .pill.w-p2, .pill.w-p3, .pill.w-p4 {
+      .pill, .pill.w-p0, .pill.w-p1, .pill.w-p2, .pill.w-p3, .pill.w-p4, .pill.w-p5 {
         width: 100%;
         flex: 1 1 100%;
         margin-left: 0;
@@ -499,21 +499,32 @@
     </div>
   </section>
 
-  <!-- PHASE 5: Siemens TIA Portal (Upcoming) -->
+  <!-- PHASE 5: Live OpenPLC v3 (IEC 61131-3 ST + Modbus TCP) -->
   <section class="card hidden" id="phase-05">
     <div class="card-head">
       <h2 id="tP5Title"></h2>
-      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/PLAN.md#phase-5-siemens-tia-portal-industrial-bridge" target="_blank" rel="noopener">06_tia_portal_bridge.py (planned)</a>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/06_tia_portal_bridge.py" target="_blank" rel="noopener">06_tia_portal_bridge.py + .st</a>
     </div>
     <p class="desc" id="tP5Desc"></p>
     <div class="controls">
       <div class="ctrl-row">
-        <span class="pill w-p5" id="p5Pill"></span>
+        <button id="btnP5Play" class="btn-play"></button>
+        <button id="btnP5Reset" class="sec btn-reset"></button>
+        <button id="btnP5J1" class="sec"></button>
+        <button id="btnP5J2" class="sec"></button>
+        <button id="btnP5J3" class="sec"></button>
+        <button id="btnP5J4" class="sec"></button>
+        <span id="p5Pill" class="pill w-p5"></span>
+      </div>
+      <div class="ctrl-scrub">
+        <span class="scrub-time">0.0s</span>
+        <input id="p5Slider" type="range" min="0" max="499" step="1" value="250" />
+        <span class="scrub-time end">50.0s</span>
       </div>
     </div>
     <div class="grid-2">
-      <canvas id="cP5Arch" width="460" height="320"></canvas>
-      <canvas id="cP5Spec" width="460" height="320"></canvas>
+      <canvas id="cP5Plc" width="460" height="320"></canvas>
+      <canvas id="cP5Trace" width="460" height="320"></canvas>
     </div>
     <div class="lesson-nav">
       <button id="navP5Prev"></button>
@@ -529,10 +540,11 @@
 <script src="data_p2.js"></script>
 <script src="data_p3.js"></script>
 <script src="data_p4.js"></script>
+<script src="data_p5.js"></script>
 <script>
 const I18N = {
   pl: {
-    sub: "Samonadzorowane LeJEPA + SIGReg od zera w PyTorch dla sygnałów fizycznych, łożysk CWRU, ATxmega i Siemens TIA Portal.",
+    sub: "Samonadzorowane LeJEPA + SIGReg od zera w PyTorch dla sygnałów fizycznych, łożysk CWRU, ATxmega i OpenPLC (Modbus TCP / OPC UA).",
     gh: "Kod na GitHubie →",
     prev: "← Poprzednia",
     next: "Następna →",
@@ -545,7 +557,7 @@ const I18N = {
       ["02. Benchmark", "4 metody SSL (GPU)", "#phase-02", false, true],
       ["03. CWRU 12kHz", "Łożyska (3 HP)", "#phase-03", false, true],
       ["04. ATxmega", "Live 50Hz USB CDC", "#phase-04", true, true],
-      ["05. TIA Portal", "OPC UA / S7 / Trace", "#phase-05", true, false],
+      ["05. OpenPLC", "Live 20Hz Modbus TCP", "#phase-05", true, true],
     ],
     p0Title: "Faza 0: Czysto-PyTorchowy SIGReg vs VICReg",
     p0Desc: "Implementacja od zera losowych projekcji Craméra-Wolda i testu normalności Eppsa-Pulleya (<code>gradcheck = True</code>). Po lewej: mały MLP prostuje przesuniętą nieliniową krzywą (szare) w izotropowy rozkład <code>N(0, I)</code> pod <strong>SIGReg</strong> (bursztyn), gdy <strong>VICReg</strong> zostawia ją przesuniętą. Po prawej: skalowanie czasu/VRAM na RTX 4060 (<code>O(D)</code> vs <code>O(D²)</code>) i stabilność małych batchy <code>B &lt; D</code>.",
@@ -593,13 +605,19 @@ const I18N = {
     p4TopTrace: "Komenda PE4 PWM (przerywana) vs realny czujnik PA0 (bursztyn)",
     p4BotTrace: "Zaskoczenie LeJEPA (bursztyn) vs próg alarmu 2% FPR",
 
-    p5Title: "Faza 5: Mostek przemysłowy Siemens TIA Portal (w przygotowaniu)",
-    p5Desc: "Następny etap projektu: bezpośrednie podpięcie PyTorch LeJEPA do środowiska <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> — zarówno offline (parser <code>TIA Portal Trace CSV</code>), jak i w pętli live (<code>OPC UA / S7 / Modbus TCP</code>) z zapisem <code>JEPA_AnomalyScore</code> oraz <code>JEPA_FaultFlag</code> do bloku DB.",
-    p5Pill: "STATUS: GOTOWY SLOT POD FAZĘ 5 (TIA PORTAL)",
-    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · MIT License",
+    p5Title: "Faza 5: Pętla live z OpenPLC v3 (IEC 61131-3 ST + Modbus TCP 20 Hz)",
+    p5Desc: "Prawdziwe nagranie <code>20 Hz</code> z natywnego runtime'u <strong>OpenPLC v3</strong> (program <code>openplc_jepa_plant.st</code> skompilowany przez <code>matiec</code>, cykl <code>T#50ms</code>) przez <strong>Modbus TCP</strong> (wspierane też Siemens OPC UA / S7 / Trace CSV). Model uczy się 60 s na zdrowych cyklach (<code>11.1 s</code> na RTX 4060), sam odkrywa <strong>4/4</strong> tagi procesowe, odrzuca <strong>2/2</strong> szumy EMI (<code>R² = 0.000</code>) i wpisuje na żywo <code>%MD7 Score</code> oraz <code>%QX0.1 FaultFlag</code> z powrotem do PLC — wykrywając dryft czujnika (<code>0.926</code>), gdy alarm <code>|PV-SP|</code> ślepnie (<code>0.521</code>).",
+    p5J1: "Stiction",
+    p5J2: "Dryft PV",
+    p5J3: "Obciążenie",
+    p5J4: "Spadek",
+    p5PlcTitle: "OpenPLC v3 (IEC 61131-3 ST) · 6 rejestrów Modbus TCP",
+    p5TopTrace: "Setpoint (przerywana), PV (bursztyn), ValveOutput (białe)",
+    p5BotTrace: "Zaskoczenie LeJEPA (bursztyn) vs alarm |PV-SP| (szary)",
+    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · OpenPLC v3 · MIT License",
   },
   en: {
-    sub: "From-scratch PyTorch LeJEPA + SIGReg lab for multi-sensor plants, real CWRU bearings, live ATxmega256A3BU, and Siemens TIA Portal.",
+    sub: "From-scratch PyTorch LeJEPA + SIGReg lab for multi-sensor plants, real CWRU bearings, live ATxmega256A3BU, and OpenPLC (Modbus TCP / OPC UA).",
     gh: "Code on GitHub →",
     prev: "← Previous",
     next: "Next →",
@@ -612,7 +630,7 @@ const I18N = {
       ["02. Benchmark", "4 SSL Methods (GPU)", "#phase-02", false, true],
       ["03. CWRU 12kHz", "Real Bearings (3 HP)", "#phase-03", false, true],
       ["04. ATxmega", "Live 50Hz USB CDC", "#phase-04", true, true],
-      ["05. TIA Portal", "OPC UA / S7 / Trace", "#phase-05", true, false],
+      ["05. OpenPLC", "Live 20Hz Modbus TCP", "#phase-05", true, true],
     ],
     p0Title: "Phase 0: Pure-PyTorch SIGReg vs VICReg",
     p0Desc: "Cramér-Wold random slicing + Epps-Pulley characteristic-function quadrature (<code>gradcheck = True</code>). Left: a small MLP unfolds a shifted banana manifold (grey) into isotropic <code>N(0, I)</code> under <strong>SIGReg</strong> (amber), while <strong>VICReg</strong> leaves it shifted. Right: RTX 4060 <code>O(D)</code> vs <code>O(D²)</code> scaling and small-batch <code>B &lt; D</code> bias.",
@@ -660,14 +678,20 @@ const I18N = {
     p4TopTrace: "Commanded PE4 PWM (dashed) vs Real PA0 Light (amber)",
     p4BotTrace: "Live LeJEPA Surprise (amber) vs 2% FPR Alarm Threshold",
 
-    p5Title: "Phase 5: Siemens TIA Portal Industrial Bridge (Next)",
-    p5Desc: "Upcoming final milestone: connecting PyTorch LeJEPA directly to <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> via offline <code>TIA Portal Trace CSV</code> ingestion and live <code>OPC UA / S7 / Modbus TCP</code> streaming, writing <code>JEPA_AnomalyScore</code> and <code>JEPA_FaultFlag</code> back into a PLC Data Block.",
-    p5Pill: "STATUS: READY FOR PHASE 5 (SIEMENS TIA PORTAL)",
-    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · MIT License",
+    p5Title: "Phase 5: Live Closed-Loop OpenPLC v3 (IEC 61131-3 ST + Modbus TCP 20 Hz)",
+    p5Desc: "Real <code>20 Hz</code> closed-loop recording from native <strong>OpenPLC v3</strong> (<code>openplc_jepa_plant.st</code> compiled with <code>matiec</code>, <code>T#50ms</code> cyclic task) over <strong>Modbus TCP</strong> (also supports Siemens OPC UA / S7 / Trace CSV). Trains on 60 s healthy cycles in <code>11.1 s</code> on RTX 4060, discovers <strong>4/4</strong> process tags, ignores <strong>2/2</strong> EMI distractors (<code>R² = 0.000</code>), and writes <code>%MD7 Score</code> + <code>%QX0.1 FaultFlag</code> back live — catching PV sensor drift (<code>0.926</code>) while static <code>|PV-SP|</code> stays blind (<code>0.521</code>).",
+    p5J1: "Stiction",
+    p5J2: "PV Drift",
+    p5J3: "Load Jump",
+    p5J4: "Gain Drop",
+    p5PlcTitle: "OpenPLC v3 (IEC 61131-3 ST) · 6 Live Modbus TCP Tags",
+    p5TopTrace: "Setpoint (dashed), PV (amber), ValveOutput (white)",
+    p5BotTrace: "Live LeJEPA Surprise (amber) vs |PV-SP| Alarm (grey)",
+    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · OpenPLC v3 · MIT License",
   },
 };
 
-const P0 = window.P0, P1 = window.P1, P2 = window.P2, P3 = window.P3, P4 = window.P4;
+const P0 = window.P0, P1 = window.P1, P2 = window.P2, P3 = window.P3, P4 = window.P4, P5 = window.P5;
 const VALID_PHASES = ["phase-00", "phase-01", "phase-02", "phase-03", "phase-04", "phase-05"];
 let lang = (navigator.language || "pl").toLowerCase().startsWith("en") ? "en" : "pl";
 let activePhase = VALID_PHASES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "phase-00";
@@ -690,7 +714,7 @@ const cP1Sig = setupCanvas("cP1Sig"), cP1Surp = setupCanvas("cP1Surp");
 const cP2Left = setupCanvas("cP2Left"), cP2Right = setupCanvas("cP2Right");
 const cP3Wave = setupCanvas("cP3Wave"), cP3Few = setupCanvas("cP3Few");
 const cP4Board = setupCanvas("cP4Board"), cP4Trace = setupCanvas("cP4Trace");
-const cP5Arch = setupCanvas("cP5Arch"), cP5Spec = setupCanvas("cP5Spec");
+const cP5Plc = setupCanvas("cP5Plc"), cP5Trace = setupCanvas("cP5Trace");
 
 // Interactive state
 let p0Snap = 7, p0Anim = false, p0Tick = 0, p0Mode = "scale";
@@ -698,6 +722,7 @@ let p1Fault = "bearing", p1Idx = 120, p1Play = true;
 let p2Suite = 1;
 let p3Class = "OR014", p3UnitRms = false;
 let p4Idx = 32, p4Play = true;
+let p5Idx = 250, p5Play = true;
 
 function buildRoadmap() {
   const rm = document.getElementById("roadmap");
@@ -777,7 +802,13 @@ function applyI18n() {
   document.getElementById("btnP4J1").textContent = t.p4J1;
   document.getElementById("btnP4J2").textContent = t.p4J2;
   document.getElementById("btnP4J3").textContent = t.p4J3;
-  document.getElementById("p5Pill").textContent = t.p5Pill;
+
+  document.getElementById("btnP5Play").textContent = p5Play ? t.pause : t.play;
+  document.getElementById("btnP5Reset").textContent = t.reset;
+  document.getElementById("btnP5J1").textContent = t.p5J1;
+  document.getElementById("btnP5J2").textContent = t.p5J2;
+  document.getElementById("btnP5J3").textContent = t.p5J3;
+  document.getElementById("btnP5J4").textContent = t.p5J4;
 
   buildRoadmap();
   renderAll();
@@ -1476,87 +1507,195 @@ function renderP4() {
 }
 
 // =========================================================================
-// PHASE 5 RENDERER (Siemens TIA Portal Preview Architecture)
+// PHASE 5 RENDERER (Live OpenPLC v3 IEC 61131-3 ST + Modbus TCP 20 Hz)
 // =========================================================================
+function drawPlcLoop(ctx, x0, y0, bw, bh, sp, pv, mv, curr, isAlarm) {
+  const mvFrac = Math.max(0, Math.min(1, mv / 100));
+  const pvFrac = Math.max(0, Math.min(1, pv / 100));
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = isAlarm ? "#ef4444" : "#3f3f46"; ctx.lineWidth = 1.6;
+  ctx.fillRect(x0, y0, bw, bh); ctx.strokeRect(x0, y0, bw, bh);
+
+  // PLC CPU box (top)
+  ctx.fillStyle = "#1c1c21"; ctx.strokeStyle = "#52525b"; ctx.lineWidth = 1.2;
+  ctx.fillRect(x0 + 12, y0 + 12, bw - 24, 34); ctx.strokeRect(x0 + 12, y0 + 12, bw - 24, 34);
+  ctx.fillStyle = "#fafafa"; ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("OPENPLC v3 · T#50ms", x0 + bw * 0.5, y0 + 26);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9px ui-monospace, monospace";
+  ctx.fillText(`SP=${sp.toFixed(1).padStart(4, " ")}% · Modbus :502`, x0 + bw * 0.5, y0 + 40);
+
+  // Control valve fill bar (middle-left)
+  const vx = x0 + 14, vy = y0 + 62, vw = 80, vh = 46;
+  ctx.fillStyle = `rgba(245, 158, 11, ${(0.10 + 0.65 * mvFrac).toFixed(2)})`;
+  ctx.fillRect(vx, vy, vw, vh);
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.3; ctx.strokeRect(vx, vy, vw, vh);
+  ctx.fillStyle = mvFrac > 0.55 ? "#09090b" : "#fafafa";
+  ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("VALVE MV", vx + vw * 0.5, vy + 18);
+  ctx.fillText(`${mv.toFixed(1).padStart(5, " ")}%`, vx + vw * 0.5, vy + 35);
+
+  // Process tank / vessel PV (middle-right)
+  const tx = x0 + 106, ty = y0 + 62, tw = 80, th = 46;
+  ctx.fillStyle = "#16161a"; ctx.fillRect(tx, ty, tw, th);
+  const fillH = Math.round(th * pvFrac);
+  ctx.fillStyle = isAlarm ? "rgba(239,68,68,0.32)" : "rgba(245,158,11,0.28)";
+  ctx.fillRect(tx, ty + th - fillH, tw, fillH);
+  ctx.strokeStyle = isAlarm ? "#ef4444" : "#a1a1aa"; ctx.lineWidth = 1.3; ctx.strokeRect(tx, ty, tw, th);
+  ctx.fillStyle = "#fafafa"; ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("PLANT PV", tx + tw * 0.5, ty + 18);
+  ctx.fillText(`${pv.toFixed(1).padStart(5, " ")}%`, tx + tw * 0.5, ty + 35);
+
+  // Connector arrow MV -> PV
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(vx + vw, vy + vh * 0.5); ctx.lineTo(tx, ty + th * 0.5); ctx.stroke();
+
+  // Bottom coupled drive telemetry badge
+  ctx.fillStyle = "#1c170b"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.2;
+  ctx.fillRect(x0 + 14, y0 + 122, bw - 28, 26); ctx.strokeRect(x0 + 14, y0 + 122, bw - 28, 26);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`I=${curr.toFixed(1).padStart(4, " ")}A · 4/4 Tags R²>0.88`, x0 + bw * 0.5, y0 + 139);
+}
+
 function renderP5() {
-  let ctx = cP5Arch, W = ctx.logicalW, H = ctx.logicalH;
+  if (!P5) return;
+  const t = I18N[lang], N = P5.sp.length;
+  const sp = P5.sp[p5Idx], obs = P5.obs[p5Idx], fm = P5.fm[p5Idx], surp = P5.surp[p5Idx];
+  const isAlarm = surp > P5.thresh;
+  document.getElementById("p5Slider").max = N - 1;
+  document.getElementById("p5Slider").value = p5Idx;
+
+  const segNames = ["Healthy", "Stiction", "PV Drift", "LoadJump", "GainDrop"];
+  const segName = segNames[fm] || "Healthy";
+  const pill = document.getElementById("p5Pill");
+  pill.textContent = `t=${(p5Idx * P5.dt).toFixed(1).padStart(4, " ")}s | ${segName.padEnd(8, " ")} | Surp=${surp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
+  pill.className = "pill w-p5 " + (isAlarm ? "alarm" : "ok");
+
+  // Left: Animated OpenPLC loop + 6 live Modbus TCP registers + write-back status
+  let ctx = cP5Plc, W = ctx.logicalW, H = ctx.logicalH;
   ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-  ctx.fillText(lang === "pl" ? "Architektura pętli live: Siemens TIA Portal + LeJEPA" : "Closed-Loop Siemens TIA Portal Architecture", 14, 24);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.2px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p5PlcTitle, 14, 22);
+  drawPlcLoop(ctx, 16, 40, 200, 160, sp, obs[0], obs[1], obs[2], isAlarm);
 
-  function box(x, y, w, h, title, sub, hi) {
-    ctx.fillStyle = hi ? "rgba(245,158,11,0.10)" : "#111114";
-    ctx.strokeStyle = hi ? "#f59e0b" : "#3f3f46"; ctx.lineWidth = 1.4;
-    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = hi ? "#f59e0b" : "#fafafa"; ctx.font = "600 10.8px ui-monospace, monospace"; ctx.textAlign = "center";
-    ctx.fillText(title, x + w / 2, y + 25);
-    ctx.fillStyle = "#a1a1aa"; ctx.font = "9.8px ui-monospace, monospace";
-    ctx.fillText(sub, x + w / 2, y + 44);
-  }
+  const bx0 = 230, bw = W - 244;
+  const regs = [
+    ["PV", obs[0], 0, 100, true, `${obs[0].toFixed(1).padStart(5, " ")}`],
+    ["MV", obs[1], 0, 100, true, `${obs[1].toFixed(1).padStart(5, " ")}`],
+    ["I ", obs[2], 0, 20, true, `${obs[2].toFixed(1).padStart(5, " ")}`],
+    ["T ", obs[3], 30, 70, true, `${obs[3].toFixed(1).padStart(5, " ")}`],
+    ["E1", obs[4], -6, 6, false, `${obs[4].toFixed(1).padStart(5, " ")}`],
+    ["E2", obs[5], -6, 6, false, `${obs[5].toFixed(1).padStart(5, " ")}`],
+  ];
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "600 10px ui-monospace, monospace"; ctx.textAlign = "left";
+  ctx.fillText("%MD1..6 (Modbus TCP)", bx0, 50);
+  regs.forEach(([lbl, val, mn, mx, active, txt], i) => {
+    const ry = 65 + i * 22;
+    const norm = Math.max(0.03, Math.min(1, (val - mn) / (mx - mn)));
+    ctx.fillStyle = active ? "#f59e0b" : "#71717a";
+    ctx.font = "10.5px ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText(lbl, bx0, ry + 11);
+    ctx.fillStyle = "#222228"; ctx.fillRect(bx0 + 24, ry + 2, bw - 68, 12);
+    ctx.fillStyle = active ? "#f59e0b" : "#52525b";
+    ctx.fillRect(bx0 + 24, ry + 2, (bw - 68) * norm, 12);
+    ctx.fillStyle = "#d4d4d8"; ctx.textAlign = "right";
+    ctx.fillText(txt, W - 14, ry + 11);
+  });
 
-  function arrow(x1, y1, x2, y2, col, dashed) {
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.6;
-    ctx.setLineDash(dashed ? [4, 3] : []);
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.setLineDash([]);
-    const ang = Math.atan2(y2 - y1, x2 - x1), sz = 6.5;
-    ctx.beginPath();
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - sz * Math.cos(ang - 0.45), y2 - sz * Math.sin(ang - 0.45));
-    ctx.lineTo(x2 - sz * Math.cos(ang + 0.45), y2 - sz * Math.sin(ang + 0.45));
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Symmetric 2x2 grid: left x=16..174 (w=158), center gap=112px (174..286), right x=286..444 (w=158)
-  const bxL = 16, bxR = 286, bw = 158, bh = 62, byT = 46, byB = 168;
-  box(bxL, byT, bw, bh, "Siemens S7 / PLCSIM", "OB30 50ms · Plant", false);
-  box(bxR, byT, bw, bh, "PyTorch LeJEPA", "RTX 4060 (~2 ms)", true);
-  box(bxL, byB, bw, bh, "TIA Trace CSV", "Offline 1-50 ms", false);
-  box(bxR, byB, bw, bh, "DB_JEPA_Plant", "Score · Flag · HB", true);
-
-  // Horizontal live loop arrows in 112px center gap (x=174..286, mid=230)
-  arrow(bxL + bw, byT + 20, bxR, byT + 20, "#f59e0b", false);
-  arrow(bxR, byT + 44, bxL + bw, byT + 44, "#fafafa", false);
-  ctx.font = "600 9.5px ui-monospace, monospace"; ctx.textAlign = "center";
-  ctx.fillStyle = "#f59e0b"; ctx.fillText("OPC UA / S7", 230, byT + 12);
-  ctx.fillStyle = "#d4d4d8"; ctx.fillText("Score + Flag", 230, byT + 59);
-
-  // Symmetric vertical arrows connecting top & bottom rows (y=108..168)
-  const cxL = bxL + bw / 2, cxR = bxR + bw / 2;
-  arrow(cxL, byT + bh, cxL, byB, "#71717a", true);
-  arrow(cxR, byT + bh, cxR, byB, "#f59e0b", false);
-  ctx.font = "9.5px ui-monospace, monospace";
-  ctx.fillStyle = "#a1a1aa"; ctx.textAlign = "left";
-  ctx.fillText("Trace CSV", cxL + 8, 141);
-  ctx.fillStyle = "#f59e0b"; ctx.textAlign = "right";
-  ctx.fillText("DB write-back", cxR - 8, 141);
+  // Live Modbus TCP write-back bar (%MD7 Score, %QX0.1 FaultFlag, %MD10 Heartbeat)
+  const hb = (p5Idx + 1) * 2;
+  ctx.fillStyle = isAlarm ? "rgba(239,68,68,0.14)" : "rgba(245,158,11,0.10)";
+  ctx.strokeStyle = isAlarm ? "#ef4444" : "#f59e0b"; ctx.lineWidth = 1.2;
+  ctx.fillRect(16, 216, W - 32, 32); ctx.strokeRect(16, 216, W - 32, 32);
+  ctx.fillStyle = isAlarm ? "#ef4444" : "#f59e0b";
+  ctx.font = "700 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(
+    isAlarm
+      ? `WRITE-BACK: %QX0.1=TRUE · %MD7=${surp.toFixed(2).padStart(5, " ")} > ${P5.thresh.toFixed(2)} · HB=${String(hb).padStart(4, " ")}`
+      : `WRITE-BACK: %QX0.1=FALSE · %MD7=${surp.toFixed(2).padStart(5, " ")} <= ${P5.thresh.toFixed(2)} · HB=${String(hb).padStart(4, " ")}`,
+    W * 0.5, 236
+  );
 
   ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
-  ctx.fillRect(16, 254, W - 32, 46); ctx.strokeRect(16, 254, W - 32, 46);
-  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
-  ctx.fillText("Watch-Table Faults: Stiction · PV Drift · Load Jump · Gain Drop", W * 0.5, 281);
+  ctx.fillRect(16, 260, W - 32, 42); ctx.strokeRect(16, 260, W - 32, 42);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "600 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`20.0 Hz Modbus TCP · RTX 4060: ${P5.infer_ms.toFixed(2)} ms/scan · Train ${P5.train_sec.toFixed(1)}s`, W * 0.5, 277);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillText(`AUROC: LeJEPA ${P5.overall.lejepa_auc.toFixed(3)} (AP ${P5.overall.lejepa_ap.toFixed(3)}) vs |PV-SP| ${P5.overall.pv_err_auc.toFixed(3)}`, W * 0.5, 294);
 
-  ctx = cP5Spec; W = ctx.logicalW; H = ctx.logicalH;
+  // Right: Dual stacked live 20 Hz traces
+  ctx = cP5Trace; W = ctx.logicalW; H = ctx.logicalH;
   ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
-  ctx.fillText(lang === "pl" ? "Planowane elementy (Faza 5)" : "Planned Deliverables (Phase 5)", 14, 24);
-  const items = [
-    ["Tier 1 (Offline)", "06_tia_portal_bridge.py — TIA Trace .csv parser"],
-    ["Tier 2 (OPC UA)", "asyncua client for S7-1500 / PLCSIM Advanced"],
-    ["Tier 2 (S7 / MB)", "python-snap7 (PUT/GET) & pymodbus TCP"],
-    ["SCL Reference", "plc/TIA_JEPA_Plant.scl (DB + OB30 50 ms)"],
-    ["Live Signals", "[Setpoint, PV, ValveOut, Current, Temp + 2 EMI]"],
-    ["Write-Back DB", "JEPA_AnomalyScore (REAL) + JEPA_FaultFlag (BOOL)"],
-  ];
-  items.forEach(([k, v], i) => {
-    const ry = 56 + i * 40;
-    ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(16, ry - 12); ctx.lineTo(W - 16, ry - 12); ctx.stroke();
-    ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.8px ui-monospace, monospace"; ctx.textAlign = "left";
-    ctx.fillText(k, 16, ry + 6);
-    ctx.fillStyle = "#d4d4d8"; ctx.font = "11px Inter, system-ui, sans-serif";
-    ctx.fillText(v, 138, ry + 6);
-  });
+  const padL = 40, padR = 14, cw = W - padL - padR;
+
+  function drawSegBands(yT, yB) {
+    [
+      [0, 100, "rgba(34,197,94,0.05)"],
+      [100, 200, "rgba(245,158,11,0.06)"],
+      [200, 300, "rgba(239,68,68,0.07)"],
+      [300, 400, "rgba(168,85,247,0.07)"],
+      [400, N, "rgba(56,189,248,0.07)"],
+    ].forEach(([s, e, c]) => {
+      const x1 = padL + (s / (N - 1)) * cw, x2 = padL + (Math.min(e, N - 1) / (N - 1)) * cw;
+      ctx.fillStyle = c; ctx.fillRect(x1, yT, x2 - x1, yB - yT);
+    });
+  }
+
+  // Top subchart: SP (dashed), MV (grey-white), PV (amber)
+  const y1T = 28, y1B = 142, ch1 = y1B - y1T;
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p5TopTrace, 14, 20);
+  drawSegBands(y1T, y1B);
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y1T, cw, ch1);
+
+  ctx.strokeStyle = "rgba(250,250,250,0.42)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath();
+  for (let i = 0; i <= p5Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y1B - (P5.sp[i] / 100) * ch1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  ctx.strokeStyle = "#d4d4d8"; ctx.lineWidth = 1.3; ctx.beginPath();
+  for (let i = 0; i <= p5Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y1B - (P5.obs[i][1] / 100) * ch1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.9; ctx.beginPath();
+  for (let i = 0; i <= p5Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y1B - (P5.obs[i][0] / 100) * ch1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText("100", padL - 5, y1T + 9); ctx.fillText("50", padL - 5, (y1T + y1B) * 0.5 + 3); ctx.fillText("0", padL - 5, y1B);
+
+  // Bottom subchart: Live LeJEPA Surprise (amber) vs |PV-SP| alarm (grey dashed)
+  const y2T = 184, y2B = 298, ch2 = y2B - y2T, maxS = 20.0;
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p5BotTrace, 14, 176);
+  drawSegBands(y2T, y2B);
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y2T, cw, ch2);
+  const thY = y2B - (P5.thresh / maxS) * ch2;
+  ctx.strokeStyle = "#fafafa"; ctx.lineWidth = 1.1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, thY); ctx.lineTo(W - padR, thY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText("20", padL - 5, y2T + 9); ctx.fillText(P5.thresh.toFixed(1), padL - 5, thY + 3); ctx.fillText("0", padL - 5, y2B);
+
+  // |PV - SP| scaled baseline (max ~15%)
+  ctx.strokeStyle = "#71717a"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]); ctx.beginPath();
+  for (let i = 0; i <= p5Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y2B - (Math.min(maxS, P5.pverr[i] * 0.35) / maxS) * ch2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // LeJEPA Surprise
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0; ctx.beginPath();
+  for (let i = 0; i <= p5Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y2B - (Math.min(maxS, P5.surp[i]) / maxS) * ch2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
 }
 
 function renderAll() {
@@ -1599,6 +1738,14 @@ document.getElementById("btnP4J2").onclick = () => { p4Idx = 390; renderP4(); };
 document.getElementById("btnP4J3").onclick = () => { p4Idx = 590; renderP4(); };
 document.getElementById("p4Slider").oninput = e => { p4Idx = parseInt(e.target.value, 10); renderP4(); };
 
+document.getElementById("btnP5Play").onclick = () => { p5Play = !p5Play; document.getElementById("btnP5Play").textContent = p5Play ? I18N[lang].pause : I18N[lang].play; };
+document.getElementById("btnP5Reset").onclick = () => { p5Idx = 0; renderP5(); };
+document.getElementById("btnP5J1").onclick = () => { p5Idx = 100; renderP5(); };
+document.getElementById("btnP5J2").onclick = () => { p5Idx = 200; renderP5(); };
+document.getElementById("btnP5J3").onclick = () => { p5Idx = 300; renderP5(); };
+document.getElementById("btnP5J4").onclick = () => { p5Idx = 400; renderP5(); };
+document.getElementById("p5Slider").oninput = e => { p5Idx = parseInt(e.target.value, 10); renderP5(); };
+
 // Prev/Next navigation
 for (let i = 0; i <= 5; i++) {
   if (i > 0) document.getElementById(`navP${i}Prev`).onclick = () => selectPhase(`phase-0${i - 1}`);
@@ -1626,6 +1773,10 @@ setInterval(() => {
   if (activePhase === "phase-04" && p4Play && P4) {
     p4Idx = p4Idx + 1 >= P4.u_cmd.length ? 32 : p4Idx + 1;
     renderP4();
+  }
+  if (activePhase === "phase-05" && p5Play && P5) {
+    p5Idx = (p5Idx + 1) % P5.sp.length;
+    renderP5();
   }
 }, 50);
 </script>

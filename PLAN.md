@@ -87,20 +87,15 @@ Core goals:
 
 ---
 
-### Phase 5: Siemens TIA Portal Industrial Bridge
-- **Deliverable:** `06_tia_portal_bridge.py` + `plc/tia_demo_notes.md`
-- **Goal:** Prove that a PyTorch LeJEPA world/signal model can plug directly into an industrial Siemens PLC workflow.
-- **Two integration tiers:**
-  1. **Tier 1 - Offline TIA Portal Traces (zero networking setup):**
-     - Parser for `.csv` recordings exported directly from **TIA Portal Traces** (high-frequency 1-10 ms captures of `PID_Compact`, Sinamics drive current/torque, encoder velocity, analog sensors).
-     - Train LeJEPA on healthy machine cycles and generate diagnostic anomaly timelines.
-  2. **Tier 2 - Live Closed-Loop PLC Telemetry Bridge:**
-     - Pluggable transport supporting the exact protocol available in the user's TIA setup:
-       - **OPC UA (`asyncua`):** Native on S7-1500, S7-1200 (FW >= 4.4), and **PLCSIM Advanced**.
-       - **S7 Protocol (`python-snap7`):** Direct DB read/write via PUT/GET (real S7-1200/1500/300/400, or standard TIA **PLCSIM** via **NetToPLCSim**).
-       - **Modbus TCP (`pymodbus`):** Cyclic polling via TIA `MB_SERVER`.
-     - **TIA Portal Reference Testbench:** A simulated industrial loop in TIA (`OB30` cyclic interrupt running `PID_Compact` + 1st/2nd-order plant model with actuator limits and noise). Python streams `[Setpoint, ProcessValue, Output, LoadProxy]` at `10-50 Hz`, runs live LeJEPA inference on GPU/CPU, and writes back `JEPA_AnomalyScore (REAL)` and `JEPA_FaultFlag (BOOL)` into a PLC Data Block for HMI/SCADA visualization.
-     - **Live Fault Injection Tests in TIA Watch Table:** Valve stiction, sensor offset drift, sudden unmeasured load jump, or actuator gain drop during active setpoint ramping (where static alarm limits miss the fault, but LeJEPA catches the broken dynamics immediately).
+### Phase 5: Industrial PLC Bridge (OpenPLC v3 + Siemens TIA Portal)
+- **Deliverable:** `06_tia_portal_bridge.py` + `plc/openplc_jepa_plant.st` + `plc/TIA_JEPA_Plant.scl` + `plc/tia_demo_notes.md`
+- **Goal:** Prove that a PyTorch LeJEPA world/signal model plugs directly into a real cyclic IEC 61131-3 industrial PLC runtime at 20 Hz (`T#50ms`) with live anomaly write-back.
+- **Verified Live Integration (OpenPLC v3, IEC 61131-3 ST + Modbus TCP):**
+  - Native `OpenPLC_v3` runtime compiled via `matiec` (`iec2c`) running `plc/openplc_jepa_plant.st` at `20.0 Hz` (`T#50ms`), serving real **Modbus TCP** (`127.0.0.1:502`).
+  - Streams `[Setpoint]` (`act`) and `[ProcessValue, ValveOutput, MotorCurrent, TempSensor, AuxNoise1, AuxNoise2]` (`obs`, `%MD1..%MD6`), trains `TemporalLeJEPA` on RTX 4060 in `11.1 s`, discovers `4/4` coupled process tags (`R² = 0.88–0.97`) while ignoring `2/2` EMI distractors (`R² = 0.000`), and writes `JEPA_AnomalyScore` (`%MD7`), `JEPA_Threshold` (`%MD8`), `JEPA_Heartbeat` (`%MD10`), and `JEPA_FaultFlag` (`%QX0.1`) live back into the PLC (`9.2 ms/scan` GPU latency, `AUROC = 0.9497` vs static `|PV-SP|` `0.5313`).
+- **Additional Supported PLC Transports:**
+  - **Tier 1 - Offline TIA Portal Traces (`--mode trace-csv`):** Parser for European/US `.csv` recordings exported from Siemens **TIA Portal Traces** (`AUROC = 0.9806`).
+  - **Tier 2 - Live Siemens OPC UA (`--mode opcua`, `asyncua`) & S7 (`--mode s7`, `python-snap7`):** Compatible with `plc/TIA_JEPA_Plant.scl` (`DB_JEPA_Plant` + `FC_JEPA_PlantStep` in `OB30`) on S7-1200 / S7-1500 / PLCSIM Advanced.
 
 ---
 
@@ -117,10 +112,10 @@ lejepa-signals/
 ├── 03_benchmark_ssl.py            # Phase 2: SIGReg vs VICReg vs EMA-JEPA vs MAE
 ├── 04_bearing_vibration.py        # Phase 3: Real industrial vibration dataset (CWRU)
 ├── 05_xmega_rig.py                # Phase 4: Live ATxmega256A3BU USB CDC desk rig
-├── 06_tia_portal_bridge.py        # Phase 5: TIA Portal Trace CSV + OPC UA / S7 / Modbus
+├── 06_tia_portal_bridge.py        # Phase 5: OpenPLC v3 (Modbus TCP) + TIA Portal (OPC UA/S7/CSV)
 ├── adapters/                      # Shared signal streaming & windowing interfaces
 ├── firmware/                      # Bare-metal C DAQ firmware for ATxmega256A3BU
-└── plc/                           # TIA Portal DB layout, SCL plant block, bridge notes
+└── plc/                           # OpenPLC IEC 61131-3 ST + TIA Portal SCL & bridge notes
 ```
 
 *(Files and folders will be added incrementally one phase at a time as each experiment is implemented and verified.)*

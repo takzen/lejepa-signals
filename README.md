@@ -4,7 +4,7 @@
 
 **Interactive Visual Results Page (PL / EN):** [takzen.github.io/lejepa-signals](https://takzen.github.io/lejepa-signals/)
 
-Instead of repeating standard image benchmarks, this research lab applies **LeJEPA** (Balestriero & LeCun, *arXiv:2511.08544*) from scratch in pure PyTorch to real engineering signals: vibration, motor currents, thermal/optical loops, embedded microcontroller streams (**ATxmega256A3BU**), and industrial PLC telemetry (**Siemens TIA Portal**).
+Instead of repeating standard image benchmarks, this research lab applies **LeJEPA** (Balestriero & LeCun, *arXiv:2511.08544*) from scratch in pure PyTorch to real engineering signals: vibration, motor currents, thermal/optical loops, embedded microcontroller streams (**ATxmega256A3BU**), and industrial PLC telemetry (**OpenPLC v3 IEC 61131-3 ST + Modbus TCP**, plus **Siemens TIA Portal OPC UA / S7 / Trace CSV**).
 
 ## Why LeJEPA + SIGReg for Signals?
 
@@ -18,8 +18,8 @@ Instead of repeating standard image benchmarks, this research lab applies **LeJE
 2. **Masked Temporal & Action-Conditioned LeJEPA:** Lightweight 1D Patch Conv/Transformer encoder designed to train rapidly on a single consumer GPU (NVIDIA RTX 4060, 8 GB VRAM).
 3. **Real Public Industrial Validation:** Unsupervised fault detection and linear probing on real bearing/motor vibration datasets (e.g., CWRU / Paderborn).
 4. **Live Hardware & Industrial Bridges:**
-   - **ATxmega256A3BU Xplained (USB CDC):** Live multi-sensor desk rig (light, NTC thermistor, PWM, plus optional vibration/current/motor add-on).
-   - **Siemens TIA Portal Bridge:** Offline high-speed **TIA Portal Trace CSV** ingestion + live **OPC UA (`asyncua`) / S7 (`python-snap7`) / Modbus TCP (`pymodbus`)** streaming with S7-1200/S7-1500 or PLCSIM Advanced, writing real-time anomaly scores back into a PLC Data Block.
+   - **ATxmega256A3BU Xplained (USB CDC):** Live 50 Hz multi-sensor desk rig (`PA0` light sensor, `PA1` NTC thermistor, `PE4` PWM excitation, + 4 floating ADC distractors).
+   - **Industrial PLC Bridge (OpenPLC v3 + Siemens TIA Portal):** Live 20 Hz closed-loop **OpenPLC v3** (`IEC 61131-3 ST` compiled with `matiec` over **Modbus TCP (`pymodbus`)**), plus **Siemens TIA Portal** support (**OPC UA (`asyncua`)**, **S7 (`python-snap7`)**, and offline **TIA Portal Trace CSV**), writing real-time anomaly scores and fault flags back into PLC registers (`AUROC = 0.950` vs static `|PV-SP|` alarm `0.531`).
 
 ## Roadmap
 
@@ -31,8 +31,30 @@ See [PLAN.md](PLAN.md) for the complete phase-by-phase research and engineering 
 | Phase 1 | Masked Temporal LeJEPA on synthetic multi-sensor drive/thermal plant | Done |
 | Phase 2 | Head-to-head SSL benchmark (`LeJEPA` vs `VICReg` vs `EMA-JEPA` vs `MAE`) | Done |
 | Phase 3 | Real public industrial vibration benchmark (CWRU / bearing faults) | Done |
-| Phase 4 | Live ATxmega256A3BU multi-sensor desk rig (vibration / motor / thermal) | Done |
-| Phase 5 | Siemens TIA Portal integration (Trace CSV + live OPC UA / S7 / Modbus) | Planned |
+| Phase 4 | Live ATxmega256A3BU multi-sensor desk rig (50 Hz USB CDC) | Done |
+| Phase 5 | Live OpenPLC v3 (IEC 61131-3 ST + Modbus TCP 20 Hz) & TIA Portal bridge | Done |
+
+## Quickstart
+
+```powershell
+# Phase 0: Pure-PyTorch SIGReg vs VICReg
+uv run python 01_sigreg_from_scratch.py
+
+# Phase 1: Spatio-Temporal LeJEPA on multi-sensor plant + 32 distractors
+uv run python 02_temporal_lejepa.py
+
+# Phase 2: Head-to-head SSL benchmark (34 GPU trainings)
+uv run python 03_benchmark_ssl.py
+
+# Phase 3: Real CWRU 12 kHz bearing vibration (unseen 3 HP)
+uv run python 04_bearing_vibration.py
+
+# Phase 4: Live ATxmega256A3BU USB CDC desk rig (or --replay)
+uv run python 05_xmega_rig.py --port COM8
+
+# Phase 5: Live OpenPLC v3 Modbus TCP (or --mode opcua / --mode trace-csv / --mode sim)
+uv run python 06_tia_portal_bridge.py --mode modbus --host 127.0.0.1 --port 502
+```
 
 ## Environment
 
