@@ -759,7 +759,7 @@ def main() -> None:
             sample_hz=args.hz,
             pwm_fn=lambda k, _t: int(u_hw_verif[k]),
             recorded_u_fn=lambda k, _t, _u: float(u_cmd_verif[k]),
-            fault_mask=tail_fault_mask,
+            fault_mask=fault_mask_verif,
             regime="live_verification",
         )
         verif_obs = verif_ep.obs
@@ -874,17 +874,25 @@ def main() -> None:
             window_len=window_len,
         )
 
-    if args.interactive and client is not None:
-        run_interactive_desk_loop(
-            client,
-            model,
-            cal,
-            normalizer,
-            window_len=window_len,
-            sample_hz=args.hz,
-            duration_sec=args.interactive_sec,
-            device=device,
-        )
+    if args.interactive:
+        if client is None:
+            client = XMegaCDCClient(port=args.port)
+            client.open()
+            print(f"\nConnected live to ATxmega256A3BU on {client.port} for interactive desk mode!", flush=True)
+        try:
+            run_interactive_desk_loop(
+                client,
+                model,
+                cal,
+                normalizer,
+                window_len=window_len,
+                sample_hz=args.hz,
+                duration_sec=args.interactive_sec,
+                device=device,
+            )
+        finally:
+            client.close()
+            client = None
 
     if client is not None:
         client.close()
