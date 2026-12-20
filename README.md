@@ -2,6 +2,8 @@
 
 **Self-supervised Joint-Embedding Predictive Architecture (LeJEPA + SIGReg) for multi-channel physical, hardware, and industrial time-series signals.**
 
+**Interactive Visual Results Page (PL / EN):** [takzen.github.io/lejepa-signals](https://takzen.github.io/lejepa-signals/)
+
 Instead of repeating standard image benchmarks, this research lab applies **LeJEPA** (Balestriero & LeCun, *arXiv:2511.08544*) from scratch in pure PyTorch to real engineering signals: vibration, motor currents, thermal/optical loops, embedded microcontroller streams (**ATxmega256A3BU**), and industrial PLC telemetry (**Siemens TIA Portal**).
 
 ## Why LeJEPA + SIGReg for Signals?

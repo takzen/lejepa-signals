@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeJEPA-Signals — Self-Supervised World Models for Physical & Industrial Signals</title>
+  <meta name="description" content="Pure-PyTorch LeJEPA + SIGReg applied to noisy multi-sensor plants, real CWRU industrial bearings, live ATxmega256A3BU hardware, and Siemens TIA Portal." />
+  <style>
+    :root {
+      --bg: #0b111b;
+      --bg-elev: #121b2b;
+      --bg-card: #162133;
+      --border: #24344d;
+      --text: #e6edf7;
+      --muted: #93a7c2;
+      --accent: #38bdf8;
+      --accent-2: #2dd4bf;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --radius: 14px;
+      --maxw: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+                  radial-gradient(900px 500px at 85% 0%, rgba(45, 212, 191, 0.10), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 17, 27, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+    }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .btn:hover { border-color: var(--accent); background: #1a2940; text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .lang-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--bg-elev);
+    }
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .lang-toggle button.active {
+      background: var(--accent);
+      color: #06131f;
+    }
+
+    /* Container */
+    .container {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 36px;
+    }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--accent);
+    }
+    .pill.done {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+    }
+    .pill.next {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    .hero-sub {
+      max-width: 780px;
+      font-size: 1.08rem;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+
+    /* Headline KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .kpi-label {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* How it works strip */
+    .how-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 42px;
+    }
+    .how-title {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .step-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .step-num {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .step-item h3 {
+      margin: 4px 0 6px;
+      font-size: 0.96rem;
+    }
+    .step-item p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Phase Sections */
+    .phase-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      margin-bottom: 28px;
+    }
+    .phase-card.upcoming {
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.5);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), var(--bg-card));
+    }
+    .phase-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .phase-head h2 {
+      margin: 6px 0 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+    .phase-summary {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 880px;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .metric-chip {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+    }
+    .metric-chip strong { color: var(--text); }
+    .metric-chip span { color: var(--muted); }
+
+    .takeaway {
+      border-left: 3px solid var(--accent-2);
+      background: rgba(45, 212, 191, 0.06);
+      padding: 11px 14px;
+      border-radius: 0 9px 9px 0;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+    }
+    .takeaway strong { color: var(--accent-2); }
+
+    .fig-wrap {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .fig-wrap:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    .fig-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .fig-cap {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Compact Table */
+    .table-wrap { overflow-x: auto; margin-bottom: 16px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr.hl td { background: rgba(56, 189, 248, 0.08); font-weight: 600; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 30px 0 46px;
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 16, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Language visibility */
+    body[data-lang="pl"] .en { display: none !important; }
+    body[data-lang="en"] .pl { display: none !important; }
+  </style>
+</head>
+<body data-lang="pl">
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        LeJEPA-Signals
+      </div>
+      <div class="nav-links">
+        <a href="#phase0">0: SIGReg</a>
+        <a href="#phase1">1: Plant</a>
+        <a href="#phase2">2: Benchmark</a>
+        <a href="#phase3">3: CWRU</a>
+        <a href="#phase4">4: ATxmega</a>
+        <a href="#phase5">5: TIA Portal</a>
+      </div>
+      <div class="nav-actions">
+        <div class="lang-toggle" aria-label="Language switch">
+          <button id="btn-pl" class="active" onclick="setLang('pl')">PL</button>
+          <button id="btn-en" onclick="setLang('en')">EN</button>
+        </div>
+        <a class="btn btn-primary" href="https://github.com/takzen/lejepa-signals" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="badge-row">
+        <span class="pill">Pure PyTorch · RTX 4060</span>
+        <span class="pill">LeJEPA + SIGReg (arXiv:2511.08544)</span>
+        <span class="pill done pl">Fazy 0–4 ukończone</span>
+        <span class="pill done en">Phases 0–4 Complete</span>
+        <span class="pill next pl">Faza 5: TIA Portal wkrótce</span>
+        <span class="pill next en">Phase 5: TIA Portal Next</span>
+      </div>
+
+      <h1 class="pl">LeJEPA dla sygnałów fizycznych, przemysłowych i sprzętu live</h1>
+      <h1 class="en">LeJEPA for Real Physical, Industrial &amp; Live Hardware Signals</h1>
+
+      <p class="hero-sub pl">
+        Samonadzorowana architektura <strong>LeJEPA + SIGReg</strong> napisana od zera w czystym PyTorchu — bez dekodera przebiegów, bez EMA i bez stop-gradientu. Przetestowana krok po kroku: od matematyki na RTX 4060, przez zaszumione obiekty wielokanałowe i prawdziwe wibracje łożysk <strong>CWRU</strong>, aż po działającą na żywo płytkę <strong>ATxmega256A3BU</strong> (a w kolejnym kroku <strong>Siemens TIA Portal</strong>).
+      </p>
+      <p class="hero-sub en">
+        A from-scratch pure-PyTorch research lab applying <strong>LeJEPA + SIGReg</strong> (Balestriero &amp; LeCun, 2025) — no waveform decoder, no EMA target network, no stop-gradient — to noisy multi-sensor plants, real <strong>CWRU</strong> bearing vibrations, a live <strong>ATxmega256A3BU</strong> microcontroller rig, and next: <strong>Siemens TIA Portal</strong>.
+      </p>
+
+      <!-- Headline KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-val">6.1× / 21×</div>
+          <div class="kpi-label pl">Szybszy trening i mniej VRAM niż VICReg (D = 4096)</div>
+          <div class="kpi-label en">Faster fwd+bwd &amp; lower VRAM than VICReg (D = 4096)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">5/5 · 0/64</div>
+          <div class="kpi-label pl">Odkryte czujniki fizyczne vs odrzucone kanały szumu (bez etykiet)</div>
+          <div class="kpi-label en">Physical sensors discovered vs noise channels rejected (zero labels)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">1.000 AUROC</div>
+          <div class="kpi-label pl">Prawdziwe łożyska CWRU 12 kHz (niewidziane 3 HP i test unit-RMS)</div>
+          <div class="kpi-label en">Real CWRU 12 kHz bearings (unseen 3 HP &amp; unit-RMS stress test)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">2.3 ms @ 50 Hz</div>
+          <div class="kpi-label pl">Inferencja live na płytce ATxmega256A3BU przez USB CDC</div>
+          <div class="kpi-label en">Live online GPU inference on ATxmega256A3BU over USB CDC</div>
+        </div>
+      </div>
+
+      <!-- Plain-language How it works -->
+      <div class="how-box">
+        <h2 class="how-title pl">O co chodzi w 3 krokach?</h2>
+        <h2 class="how-title en">How It Works in 3 Steps</h2>
+        <div class="steps-row">
+          <div class="step-item">
+            <div class="step-num">01 · Learn Healthy Physics</div>
+            <h3 class="pl">Uczymy się tylko zdrowej pracy</h3>
+            <h3 class="en">Train Strictly on Healthy Runs</h3>
+            <p class="pl">Model widzi wyłącznie normalną pracę maszyny (różne prędkości, obciążenia, zaszumione kanały). Nie potrzebuje ani jednego przykładu awarii.</p>
+            <p class="en">The encoder sees only normal operation across changing setpoints and noisy channels — zero labeled failure data required.</p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">02 · SIGReg (No Heuristics)</div>
+            <h3 class="pl">Przewidywanie stanu + SIGReg</h3>
+            <h3 class="en">Latent Prediction + SIGReg</h3>
+            <p class="pl">Zamiast odtwarzać surowy szum, model przewiduje przyszły stan ukryty. Test normalności Eppsa-Pulleya (SIGReg) pilnuje, by reprezentacja nie zapadła się w punkt.</p>
+            <p class="en">Instead of reconstructing noisy waveforms, it predicts future latent states while Epps-Pulley Gaussianity regularization prevents collapse with 1 knob (&lambda;).</p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">03 · Latent Surprise</div>
+            <h3 class="pl">Zaskoczenie = Alarm awarii</h3>
+            <h3 class="en">Prediction Surprise = Fault</h3>
+            <p class="pl">Gdy coś się psuje (zużycie łożyska, dryft czujnika, zacięty PWM), fizyka przestaje się zgadzać z predykcją — błąd w przestrzeni ukrytej natychmiast rośnie.</p>
+            <p class="en">When real physics break (bearing wear, sensor drift, stuck actuator), latent surprise spikes immediately — even while raw values stay inside static limits.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 0 -->
+    <section id="phase0" class="phase-card">
+      <div class="phase-head">
+        <div>
+          <span class="pill done">Phase 0 · Done</span>
+          <h2 class="pl">Czysto-PyTorchowy SIGReg vs VICReg (weryfikacja matematyczna i GPU)</h2>
+          <h2 class="en">Pure-PyTorch SIGReg vs VICReg (Statistical &amp; GPU Verification)</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/01_sigreg_from_scratch.py" target="_blank" rel="noopener">01_sigreg_from_scratch.py &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Implementacja od zera losowych projekcji Craméra-Wolda i testu normalności Eppsa-Pulleya (<code>t_max=3, K=17</code>) ze sprawdzeniem gradientów (<code>gradcheck=True</code>) i bezpośrednim porównaniem z macierzowym VICReg (<code>O(D&sup2;)</code>) na RTX 4060.
+      </p>
+      <p class="phase-summary en">
+        First-principles implementation of Cram&eacute;r-Wold slicing + Epps-Pulley characteristic-function quadrature (<code>t_max=3, K=17</code>), verified via <code>float64</code> finite-difference <code>gradcheck</code> and benchmarked head-to-head against <code>O(D&sup2;)</code> VICReg on an RTX 4060.
+      </p>
+      <div class="metrics-strip">
+        <div class="metric-chip"><strong>gradcheck</strong> <span>PASS (float64)</span></div>
+        <div class="metric-chip"><strong>D = 4096</strong> <span>SIGReg 3.9–6.1× faster</span></div>
+        <div class="metric-chip"><strong>VRAM (B=16, D=4096)</strong> <span>12.3 MB vs 256 MB (21×)</span></div>
+        <div class="metric-chip"><strong>Small-batch null (B=16..256)</strong> <span>SIGReg flat 1.05 vs VICReg 13× bias</span></div>
+      </div>
+      <div class="takeaway pl">
+        <strong>Kluczowy wniosek:</strong> Przy pełnym kolapsie do stałej wektora gradient VICReg spada dokładnie do <code>0.0000</code> (punkt siodłowy), a przy małych batchach (<code>B &lt; D</code>) jego kara kowariancji rośnie 13× na idealnym rozkładzie <code>N(0, I)</code>. SIGReg daje silny gradient przywracający i płaską wartość bazową dla każdego <code>B</code>.
+      </div>
+      <div class="takeaway en">
+        <strong>Key finding:</strong> Under exact constant collapse VICReg has zero restoring gradient (<code>||g|| = 0.0000</code>), and in the small-batch regime (<code>B &lt; D</code>) its covariance error inflates 13&times; on perfect <code>N(0, I)</code> samples. SIGReg stays flat at analytical <code>E[T_EP] = 1.052</code> across all batch sizes.
+      </div>
+      <div class="fig-wrap" onclick="openLightbox(this)">
+        <img src="assets/phase0_sigreg_diagnostics.png" alt="Phase 0 SIGReg vs VICReg Diagnostics" loading="lazy" />
+      </div>
+      <div class="fig-cap">
+        <span class="pl">A: Prostowanie 2D banana do N(0,I) · B: Wykrywanie trybów kolapsu · C: Skalowanie czasu vs D · D: Małe batche B &lt; D</span>
+        <span class="en">A: 2D manifold unfolding to N(0,I) · B: Failure mode detection · C: GPU latency vs D · D: Small-batch bias (B &lt; D)</span>
+        <span class="pl">Kliknij wykres, aby powiększyć</span>
+        <span class="en">Click figure to zoom</span>
+      </div>
+    </section>
+
+    <!-- PHASE 1 -->
+    <section id="phase1" class="phase-card">
+      <div class="phase-head">
+        <div>
+          <span class="pill done">Phase 1 · Done</span>
+          <h2 class="pl">Czasowo-kanałowe LeJEPA na wielokanałowym obiekcie napędowym (+32 kanały szumu)</h2>
+          <h2 class="en">Spatio-Temporal Action-Conditioned LeJEPA (+32 Distractor Channels)</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/02_temporal_lejepa.py" target="_blank" rel="noopener">02_temporal_lejepa.py &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Sprzężony symulator napędu elektromechaniczno-termicznego (<code>100 Hz</code>, 5 kanałów fizycznych: prędkość, prąd, wyjście PI, obwiednia wibracji, temperatura + 32 kanały szumu i zakłóceń EMI). Enkoder grupowany <code>groups=C</code> zapobiega przejęciu przestrzeni przez najwolniejszy czujnik (temperaturę), a maskowanie 2D (czas &times; kanały) uczy zarówno dynamiki, jak i praw fizycznych między czujnikami.
+      </p>
+      <p class="phase-summary en">
+        Coupled 100 Hz electro-mechanical + thermal plant (5 closed-loop sensors + 32 colored-noise/EMI distractors). A grouped channel-factored encoder (<code>groups=C</code>) prevents slow-channel hijacking, while 2D time&times;channel masking learns both temporal dynamics and cross-sensor laws purely via <code>0.95 L_pred + 0.05 L_SIGReg</code>.
+      </p>
+      <div class="metrics-strip">
+        <div class="metric-chip"><strong>Overall AUROC / AP</strong> <span>0.950 / 0.949 (vs PCA 0.768, Raw-Z 0.747)</span></div>
+        <div class="metric-chip"><strong>Active Channels Found</strong> <span>5/5 physical · 0/32 distractors (R&sup2;=0.0001)</span></div>
+        <div class="metric-chip"><strong>Frozen Linear Probes</strong> <span>Load 0.89 · Power 0.95 · Temp 0.87 · Wear 0.75</span></div>
+        <div class="metric-chip"><strong>Hard Healthy FPR</strong> <span>2.90%</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fault Scenario (Unseen)</th>
+              <th>LeJEPA AUROC / AP</th>
+              <th>PCA-SPE AUROC / AP</th>
+              <th>Raw-Z AUROC / AP</th>
+              <th>Latency</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Bearing impulse wear</td><td><strong>0.993 / 0.993</strong></td><td>0.885 / 0.795</td><td>0.805 / 0.698</td><td>0.33 s</td></tr>
+            <tr><td>Sudden mechanical drag</td><td><strong>0.968 / 0.918</strong></td><td>0.908 / 0.889</td><td>0.924 / 0.915</td><td>0.52 s</td></tr>
+            <tr><td>Gradual current sensor drift</td><td><strong>0.839 / 0.585</strong></td><td>0.543 / 0.325</td><td>0.562 / 0.321</td><td>11.73 s</td></tr>
+            <tr><td>Intermittent wiring drop</td><td><strong>0.978 / 0.948</strong></td><td>0.698 / 0.328</td><td>0.667 / 0.280</td><td>0.36 s</td></tr>
+            <tr class="hl"><td>OVERALL (All 4 Faults)</td><td>0.950 / 0.949</td><td>0.768 / 0.786</td><td>0.747 / 0.766</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="fig-wrap" onclick="openLightbox(this)">
+        <img src="assets/phase1_temporal_lejepa.png" alt="Phase 1 Spatio-Temporal LeJEPA Results" loading="lazy" />
+      </div>
+      <div class="fig-cap">
+        <span class="pl">A: Trening bez kolapsu · B: Nienadzorowane odrzucenie 32 dystraktorów · C: Sondy liniowe ukrytych stanów · D: Przebiegi anomalii dla 4 usterek</span>
+        <span class="en">A: Collapse-free training · B: Unsupervised rejection of 32 distractors · C: Hidden state linear probes · D: Zero-shot fault timelines</span>
+        <span class="pl">Kliknij wykres, aby powiększyć</span>
+        <span class="en">Click figure to zoom</span>
+      </div>
+    </section>
+
+    <!-- PHASE 2 -->
+    <section id="phase2" class="phase-card">
+      <div class="phase-head">
+        <div>
+          <span class="pill done">Phase 2 · Done</span>
+          <h2 class="pl">Benchmark SSL 1:1 — LeJEPA vs VICReg-TS vs EMA-JEPA vs MAE (34 treningi GPU)</h2>
+          <h2 class="en">Head-to-Head SSL Benchmark — LeJEPA vs VICReg-TS vs EMA-JEPA vs MAE</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/03_benchmark_ssl.py" target="_blank" rel="noopener">03_benchmark_ssl.py &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Uczciwe porównanie 4 paradygmatów na identycznym szkielecie, maskowaniu i budżecie kroków: czysty sygnał (<code>5</code> kan.) vs ciężki szum (<code>5</code> fiz. + <code>64</code> dystraktory = <code>92.8%</code> szumu), wrażliwość na hiperparametry (1 gałka <code>&lambda;</code> vs siatka 2D VICReg) oraz małe batche (<code>B = 16, 32, 128</code>).
+      </p>
+      <p class="phase-summary en">
+        Apples-to-apples ablation sharing the identical encoder, predictor trunk, 2D masking, and optimizer budget across Clean (5 ch) vs Heavy Noise (69 ch, 92.8% distractors), hyperparameter sweeps (1-knob &lambda; vs 2D VICReg grid), and edge batch sizes (<code>B = 16, 32, 128</code>).
+      </p>
+      <div class="metrics-strip">
+        <div class="metric-chip"><strong>LeJEPA Clean &rarr; 64 Noise</strong> <span>AUROC 0.912 &rarr; 0.919 (zero drop)</span></div>
+        <div class="metric-chip"><strong>Effective Rank / Ch</strong> <span>LeJEPA 2.34 vs VICReg 1.01 / EMA 1.13 / MAE 1.05</span></div>
+        <div class="metric-chip"><strong>Raw Global MAE (69ch)</strong> <span>AUROC drops to 0.723 under 64 distractors</span></div>
+        <div class="metric-chip"><strong>Small Batches (B=16/32)</strong> <span>LeJEPA beats VICReg &amp; EMA on AUROC and R&sup2;</span></div>
+      </div>
+      <div class="takeaway pl">
+        <strong>Uczciwy wniosek:</strong> Surowy MAE załamuje się przy 64 dystraktorach (<code>0.723</code>), ale po dołożeniu naszego filtra kanałów też osiąga wysokie AUROC (<code>0.937</code>) — kosztem kolapsu wymiarowego (<code>Rank 1.05</code>) i niestabilnych cech przy małych batchach. LeJEPA jako jedyna zachowuje &gt;2× wyższy rząd reprezentacji (<code>2.34</code>) i płaską stabilność w 70× zakresie jednego hiperparametru <code>&lambda;</code>.
+      </div>
+      <div class="takeaway en">
+        <strong>Honest takeaway:</strong> Standard global-MSE MAE drops to <code>0.723</code> under 64 distractors; adding our per-channel skill filter rescues MAE detection (<code>0.937</code>) at the cost of near-rank-1 channel collapse (<code>1.05</code>) and unstable small-batch probes. LeJEPA uniquely preserves &gt;2&times; higher rank (<code>2.34</code>) and flat stability across a 70&times; sweep of a single parameter <code>&lambda;</code>.
+      </div>
+      <div class="fig-wrap" onclick="openLightbox(this)">
+        <img src="assets/phase2_ssl_benchmark.png" alt="Phase 2 Head-to-Head SSL Benchmark" loading="lazy" />
+      </div>
+      <div class="fig-cap">
+        <span class="pl">A: Czysty vs 64 dystraktory · B: Wrażliwość 1D LeJEPA · C: Heatmapa 2D VICReg-TS · D: Stabilność na małych batchach B=16..128</span>
+        <span class="en">A: Clean vs 64 distractors · B: 1-knob LeJEPA sweep · C: 2D VICReg sensitivity grid · D: Small-batch edge regime</span>
+        <span class="pl">Kliknij wykres, aby powiększyć</span>
+        <span class="en">Click figure to zoom</span>
+      </div>
+    </section>
+
+    <!-- PHASE 3 -->
+    <section id="phase3" class="phase-card">
+      <div class="phase-head">
+        <div>
+          <span class="pill done">Phase 3 · Done</span>
+          <h2 class="pl">Prawdziwe dane przemysłowe — łożyska CWRU 12 kHz (40 plików, DE + FE)</h2>
+          <h2 class="en">Real Industrial Dataset — CWRU 12 kHz Bearings (40 Recordings, DE + FE)</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/04_bearing_vibration.py" target="_blank" rel="noopener">04_bearing_vibration.py &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Walidacja na 40 oficjalnych nagraniach wibracji łożysk Case Western Reserve University (2 akcelerometry <code>DE + FE</code>, <code>12 kHz</code>, okno <code>1024</code> próbki = <code>2.5</code> obrotu wału). Trening SSL wyłącznie na zdrowych łożyskach <code>0–2 HP</code>; obciążenie <code>3 HP</code> całkowicie wyłączone ze zbioru treningowego (zero nakładania okien).
+      </p>
+      <p class="phase-summary en">
+        Validated on all 40 official 12 kHz dual-accelerometer (<code>DE + FE</code>) CWRU recordings (<code>1024</code>-sample windows = 2.5 shaft revolutions). Pretrained strictly on healthy <code>0–2 HP</code> baselines with <code>3 HP</code> held out completely unseen and zero overlapping train/test windows.
+      </p>
+      <div class="metrics-strip">
+        <div class="metric-chip"><strong>Zero-Shot (Unseen 3 HP)</strong> <span>LeJEPA 1.0000 AUROC</span></div>
+        <div class="metric-chip"><strong>Unit-RMS Stress Test</strong> <span>LeJEPA 1.0000 vs RMS 0.430</span></div>
+        <div class="metric-chip"><strong>10-Class Chrono (Fleet SSL)</strong> <span>97.00% (5-shot: 83.1%)</span></div>
+        <div class="metric-chip"><strong>3 HP Transfer (5-shot)</strong> <span>LeJEPA 80.8% / 65.7% vs MAE 50.6%</span></div>
+      </div>
+      <div class="takeaway pl">
+        <strong>Uczciwy wniosek inżynierski:</strong> W detekcji anomalii (nawet po wyrównaniu amplitudy do identycznego RMS jak w zdrowym łożysku!) LeJEPA osiąga <strong>1.0000 AUROC</strong> i wyraźnie bije MAE w klasyfikacji few-shot (<code>+6</code> do <code>+30 pkt proc.</code>). Natomiast przy stacjonarnych obrotach CWRU (~1750 RPM) i rezonansach <code>2.5–4.5 kHz</code> klasyczne 256-pasmowe <code>Log-FFT</code> wciąż wygrywa klasyfikację 10 klas (<code>99.9%</code>).
+      </div>
+      <div class="takeaway en">
+        <strong>Honest engineering takeaway:</strong> LeJEPA achieves perfect <strong>1.0000 zero-shot AUROC</strong> even when faults are rescaled to healthy RMS (where RMS drops to <code>0.430</code>) and outperforms MAE by +6 to +30 pp in few-shot probing. For stationary-RPM 10-class fault sorting, however, a 256-bin <code>Log-FFT</code> spectrum still leads (<code>99.9%</code>).
+      </div>
+      <div class="fig-wrap" onclick="openLightbox(this)">
+        <img src="assets/phase3_cwru_bearing.png" alt="Phase 3 Real CWRU Bearing Results" loading="lazy" />
+      </div>
+      <div class="fig-cap">
+        <span class="pl">A: Zero-shot AUROC (w tym unit-RMS) · B: Few-shot na niewidzianym 3 HP · C: Macierz pomyłek 10 klas · D: Przestrzeń latentna PCA</span>
+        <span class="en">A: Zero-shot AUROC (incl. unit-RMS) · B: Cross-load few-shot on unseen 3 HP · C: 10-class confusion matrix · D: PCA latent geometry</span>
+        <span class="pl">Kliknij wykres, aby powiększyć</span>
+        <span class="en">Click figure to zoom</span>
+      </div>
+    </section>
+
+    <!-- PHASE 4 -->
+    <section id="phase4" class="phase-card">
+      <div class="phase-head">
+        <div>
+          <span class="pill done">Phase 4 · Done (Live Hardware)</span>
+          <h2 class="pl">Stanowisko live na biurku — ATxmega256A3BU Xplained (50 Hz USB CDC)</h2>
+          <h2 class="en">Live Hardware Desk Rig — ATxmega256A3BU Xplained (50 Hz USB CDC)</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/05_xmega_rig.py" target="_blank" rel="noopener">05_xmega_rig.py &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Prawdziwy mikrokontroler <strong>ATxmega256A3BU</strong> na biurku podpięty przez USB CDC (<code>COM8</code>, <code>50.00 Hz</code>) bez żadnych dodatkowych elementów: podświetlenie LCD (<code>PE4 PWM</code>) steruje czujnikiem światła (<code>PA0</code>), obok działa termistor <code>PA1</code> i 4 pływające piny ADC (<code>PA2..PA5</code>) zbierające realny szum z krzemu. Kompletny referencyjny firmware C w <code>firmware/xmega_daq/</code> kompiluje się bez ostrzeżeń pod Microchip XC8.
+      </p>
+      <p class="phase-summary en">
+        Real <strong>ATxmega256A3BU</strong> desk hardware streaming 6 live ADC channels at <code>50.00 Hz</code> over USB CDC (zero extra components): <code>PE4</code> LCD backlight PWM drives the onboard <code>PA0</code> light sensor alongside <code>PA1</code> NTC thermistor and 4 floating noisy silicon ADC pins (<code>PA2..PA5</code>), backed by XC8-verified C firmware in <code>firmware/xmega_daq/</code>.
+      </p>
+      <div class="metrics-strip">
+        <div class="metric-chip"><strong>Live Training</strong> <span>~10 s on RTX 4060 (40 s healthy stream)</span></div>
+        <div class="metric-chip"><strong>Online Latency</strong> <span>1.8–2.3 ms / frame (budget 20 ms @ 50 Hz)</span></div>
+        <div class="metric-chip"><strong>Silicon Discovery</strong> <span>PA0 R&sup2;=0.981 · 4 floating pins 0.000</span></div>
+        <div class="metric-chip"><strong>Live Faults AUROC</strong> <span>Brownout 0.931 · Stuck 0.976 · Drop 0.867</span></div>
+      </div>
+      <div class="takeaway pl">
+        <strong>Najważniejsza lekcja ze sprzętu:</strong> W trakcie testu samo światło dzienne w pokoju odpłynęło o 40 jednostek ADC, a PCB lekko się nagrzało — zwykłe progi i globalny z-score dawały 100% fałszywych alarmów. Przyczynowe centrowanie względem przeszłości okna wykasowało dryft tła i zbiło FPR do <strong>4.2%</strong>, zachowując <strong>AUROC 0.93–0.98</strong> na usterkach aktuatora (gdy próg na <code>PA0</code> spadł do <code>0.35</code>).
+      </div>
+      <div class="takeaway en">
+        <strong>Real-world hardware lesson:</strong> Natural room-daylight drift (-40 ADC counts) and slight PCB self-heating broke global z-score normalization (100% FPR). Causal past-context centering canceled slow ambient drift exactly, dropping FPR to <strong>4.2%</strong> while keeping <strong>0.93–0.98 AUROC</strong> on actuator faults (vs <code>0.35</code> for raw PA0 thresholds).
+      </div>
+      <div class="fig-wrap" onclick="openLightbox(this)">
+        <img src="assets/phase4_xmega_live.png" alt="Phase 4 Live ATxmega256A3BU Results" loading="lazy" />
+      </div>
+      <div class="fig-cap">
+        <span class="pl">A: Sygnał live PE4 PWM &rarr; PA0 · B: Odkrycie PA0 vs pływające piny · C: Przebieg live (zdrowy sweep + 3 usterki) · D: Krzywa ROC na sprzęcie</span>
+        <span class="en">A: Live PE4 PWM &rarr; PA0 loop · B: Real-silicon channel discovery · C: Continuous 32 s hardware timeline · D: Live ROC vs raw thresholds</span>
+        <span class="pl">Kliknij wykres, aby powiększyć</span>
+        <span class="en">Click figure to zoom</span>
+      </div>
+    </section>
+
+    <!-- PHASE 5 (UPCOMING SLOT FOR TIA PORTAL) -->
+    <section id="phase5" class="phase-card upcoming">
+      <div class="phase-head">
+        <div>
+          <span class="pill next pl">Faza 5 · Następny krok</span>
+          <span class="pill next en">Phase 5 · Coming Next</span>
+          <h2 class="pl">Mostek przemysłowy Siemens TIA Portal (Trace CSV + Live OPC UA / S7 / Modbus)</h2>
+          <h2 class="en">Siemens TIA Portal Industrial Bridge (Trace CSV + Live OPC UA / S7 / Modbus)</h2>
+        </div>
+        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/PLAN.md#phase-5-siemens-tia-portal-industrial-bridge" target="_blank" rel="noopener">PLAN.md &rarr;</a>
+      </div>
+      <p class="phase-summary pl">
+        Ostatni etap projektu: wpięcie wytrenowanego modelu PyTorch LeJEPA bezpośrednio w środowisko sterowników <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong>. Sekcja zostanie uzupełniona wynikami i wykresami po realizacji Fazy 5.
+      </p>
+      <p class="phase-summary en">
+        Final engineering milestone: plugging PyTorch LeJEPA directly into a <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> workflow. Live telemetry plots and metrics will be added here once Phase 5 is completed.
+      </p>
+      <div class="steps-row">
+        <div class="step-item">
+          <div class="step-num">Tier 1 · Offline</div>
+          <h3 class="pl">Parser TIA Portal Trace CSV</h3>
+          <h3 class="en">TIA Portal Trace CSV Ingestion</h3>
+          <p class="pl">Bezpośredni import szybkich nagrań 1–10 ms z pętli <code>PID_Compact</code>, napędów Sinamics i czujników analogowych.</p>
+          <p class="en">Direct ingestion of 1–10 ms TIA Trace exports from <code>PID_Compact</code>, Sinamics drives, and analog sensors.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">Tier 2 · Live Closed-Loop</div>
+          <h3 class="pl">OPC UA / S7 / Modbus TCP</h3>
+          <h3 class="en">OPC UA / S7 / Modbus TCP</h3>
+          <p class="pl">Strumieniowanie <code>[Setpoint, PV, Output, LoadProxy]</code> w 10–50 Hz i zapis <code>JEPA_AnomalyScore (REAL)</code> oraz <code>JEPA_FaultFlag (BOOL)</code> z powrotem do bloku DB.</p>
+          <p class="en">Streaming <code>[Setpoint, PV, Output, LoadProxy]</code> at 10–50 Hz and writing <code>JEPA_AnomalyScore (REAL)</code> &amp; <code>JEPA_FaultFlag (BOOL)</code> back to a PLC Data Block.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">Watch Table Faults</div>
+          <h3 class="pl">Testy usterek w locie</h3>
+          <h3 class="en">Live Watch-Table Fault Injection</h3>
+          <p class="pl">Zacinający się zawór (stiction), dryft offsetu czujnika i skok obciążenia podczas rampowania wartości zadanej.</p>
+          <p class="en">Valve stiction, sensor offset drift, and unmeasured load jumps during active setpoint ramping.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>LeJEPA-Signals</strong> &middot; Pure PyTorch 2.11 (CUDA 12.8) &middot; NVIDIA RTX 4060 (8 GB) &middot; ATxmega256A3BU (XC8) &middot; MIT License
+      </div>
+      <div>
+        <a href="https://github.com/takzen/lejepa-signals" target="_blank" rel="noopener">Repository</a>
+        &middot;
+        <a href="https://github.com/takzen/mini-jepa-world-model" target="_blank" rel="noopener">Predecessor: mini-jepa-world-model</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Expanded diagnostic figure" />
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.body.setAttribute('data-lang', lang);
+      document.documentElement.setAttribute('lang', lang);
+      document.getElementById('btn-pl').classList.toggle('active', lang === 'pl');
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      try { localStorage.setItem('lejepa_lang', lang); } catch (_) {}
+    }
+
+    (function initLang() {
+      let saved = null;
+      try { saved = localStorage.getItem('lejepa_lang'); } catch (_) {}
+      if (saved === 'pl' || saved === 'en') {
+        setLang(saved);
+      } else {
+        const navLang = (navigator.language || 'en').toLowerCase();
+        setLang(navLang.startsWith('pl') ? 'pl' : 'en');
+      }
+    })();
+
+    function openLightbox(wrap) {
+      const img = wrap.querySelector('img');
+      if (!img) return;
+      document.getElementById('lightbox-img').src = img.src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeLightbox();
+    });
+  </script>
+</body>
+</html>
