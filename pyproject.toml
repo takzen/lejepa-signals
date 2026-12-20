@@ -5,6 +5,7 @@ description = "Self-supervised Joint-Embedding Predictive Architecture (LeJEPA +
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "asyncua>=2.2.0",
     "matplotlib>=3.10.0",
     "numpy>=2.2.0",
     "pyserial>=3.5",

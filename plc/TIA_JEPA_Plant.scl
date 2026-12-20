@@ -1,0 +1,287 @@
+// ============================================================================
+// LeJEPA-Signals (Phase 5) — Siemens TIA Portal S7-1500 / PLCSIM Advanced
+// Single-file External Source:
+//   1. DATA_BLOCK "DB_JEPA_Plant"  (non-optimized: works with BOTH OPC UA & S7)
+//   2. FUNCTION   "FC_JEPA_PlantStep" (call inside OB30 Cyclic Interrupt 50 ms)
+//
+// How to import in TIA Portal (V17/V18/V19/V20):
+//   1. Project Tree -> External source files -> Add new external file
+//      -> select this file (TIA_JEPA_Plant.scl).
+//   2. Right-click TIA_JEPA_Plant.scl -> Generate blocks from source.
+//   3. Add new block -> Organization block -> Cyclic interrupt (OB30, 50 ms).
+//   4. Inside OB30 (SCL), add one line:   "FC_JEPA_PlantStep"();
+//   5. Device configuration -> CPU Properties -> OPC UA -> Server:
+//      Activate OPC UA server (port 4840, Security Policy: None for local sim).
+//   6. Download to PLCSIM Advanced (TCP/IP) and run:
+//      uv run python 06_tia_portal_bridge.py --mode opcua --endpoint opc.tcp://<PLC_IP>:4840
+// ============================================================================
+
+DATA_BLOCK "DB_JEPA_Plant"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+NON_RETAIN
+   STRUCT
+      // --- Public Telemetry & Control Header (Bytes 0..47, 4-byte aligned) ---
+      Setpoint : Real := 50.0;           // Byte  0: Exogenous SP command (20..80 %) -> LeJEPA act
+      ProcessValue : Real := 50.0;       // Byte  4: Controlled PV (0..100 %)         -> LeJEPA obs[0]
+      ValveOutput : Real := 50.0;        // Byte  8: PI controller output (0..100 %)  -> LeJEPA obs[1]
+      MotorCurrent : Real := 8.0;        // Byte 12: Coupled pump/drive current (A)   -> LeJEPA obs[2]
+      TempSensor : Real := 45.0;         // Byte 16: Coupled thermal sensor (deg C)   -> LeJEPA obs[3]
+      AuxNoise1 : Real := 0.0;           // Byte 20: Uncoupled PLC EMI distractor #1  -> LeJEPA obs[4]
+      AuxNoise2 : Real := 0.0;           // Byte 24: Uncoupled PLC EMI distractor #2  -> LeJEPA obs[5]
+      JEPA_AnomalyScore : Real := 0.0;   // Byte 28: Live score written by Python LeJEPA
+      JEPA_Threshold : Real := 2.0;      // Byte 32: Calibrated 2% FPR alarm threshold
+      CycleCount : DInt := 0;            // Byte 36: Monotonic OB30 scan counter (20 Hz)
+      JEPA_Heartbeat : DInt := 0;        // Byte 40: Watchdog counter written by Python
+      FaultMode : Int := 0;              // Byte 44: 0=Healthy, 1=Stiction, 2=Drift, 3=Load, 4=GainDrop
+      AutoSweep : Bool := TRUE;          // Byte 46.0: TRUE = PLC generates healthy SP sweep
+      JEPA_FaultFlag : Bool := FALSE;    // Byte 46.1: Live alarm flag written by Python LeJEPA
+      ResetPlant : Bool := FALSE;        // Byte 46.2: Pulse TRUE to reset plant integrators
+
+      // --- Internal Simulation States (Byte 48+) ---
+      Int_SimTime : Real := 0.0;
+      Int_SpFilt : Real := 50.0;
+      Int_PiInteg : Real := 0.0;
+      Int_ValvePos : Real := 50.0;
+      Int_PlantX1 : Real := 50.0;
+      Int_PlantX2 : Real := 50.0;
+      Int_TempState : Real := 45.0;
+      Int_DriftAccum : Real := 0.0;
+      Int_Rng1 : DInt := 12345;
+      Int_Rng2 : DInt := 54321;
+   END_STRUCT;
+
+BEGIN
+   Setpoint := 50.0;
+   ProcessValue := 50.0;
+   ValveOutput := 50.0;
+   MotorCurrent := 8.0;
+   TempSensor := 45.0;
+   AuxNoise1 := 0.0;
+   AuxNoise2 := 0.0;
+   JEPA_AnomalyScore := 0.0;
+   JEPA_Threshold := 2.0;
+   CycleCount := 0;
+   JEPA_Heartbeat := 0;
+   FaultMode := 0;
+   AutoSweep := TRUE;
+   JEPA_FaultFlag := FALSE;
+   ResetPlant := FALSE;
+   Int_SimTime := 0.0;
+   Int_SpFilt := 50.0;
+   Int_PiInteg := 0.0;
+   Int_ValvePos := 50.0;
+   Int_PlantX1 := 50.0;
+   Int_PlantX2 := 50.0;
+   Int_TempState := 45.0;
+   Int_DriftAccum := 0.0;
+   Int_Rng1 := 12345;
+   Int_Rng2 := 54321;
+END_DATA_BLOCK
+
+
+FUNCTION "FC_JEPA_PlantStep" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_TEMP
+      ts : Real;
+      tPhase : Real;
+      spTarget : Real;
+      err : Real;
+      uCmd : Real;
+      gain : Real;
+      loadDist : Real;
+      pvBias : Real;
+      effU : Real;
+      tempEq : Real;
+      n1 : Real;
+      n2 : Real;
+      n3 : Real;
+      n4 : Real;
+      r1 : DInt;
+      r2 : DInt;
+   END_VAR
+
+BEGIN
+   // Fixed OB30 cyclic interrupt period: 50 ms (20.0 Hz)
+   #ts := 0.05;
+
+   // Optional plant reset pulse
+   IF "DB_JEPA_Plant".ResetPlant THEN
+      "DB_JEPA_Plant".Int_SimTime := 0.0;
+      "DB_JEPA_Plant".Int_SpFilt := 50.0;
+      "DB_JEPA_Plant".Int_PiInteg := 0.0;
+      "DB_JEPA_Plant".Int_ValvePos := 50.0;
+      "DB_JEPA_Plant".Int_PlantX1 := 50.0;
+      "DB_JEPA_Plant".Int_PlantX2 := 50.0;
+      "DB_JEPA_Plant".Int_TempState := 45.0;
+      "DB_JEPA_Plant".Int_DriftAccum := 0.0;
+      "DB_JEPA_Plant".Setpoint := 50.0;
+      "DB_JEPA_Plant".ProcessValue := 50.0;
+      "DB_JEPA_Plant".ValveOutput := 50.0;
+      "DB_JEPA_Plant".MotorCurrent := 8.0;
+      "DB_JEPA_Plant".TempSensor := 45.0;
+      "DB_JEPA_Plant".ResetPlant := FALSE;
+   END_IF;
+
+   // Overflow-safe 16-bit LCG pseudo-random generators (max product < 1.65e9 < DInt max)
+   #r1 := ("DB_JEPA_Plant".Int_Rng1 * 25173 + 13849) MOD 65536;
+   IF #r1 < 0 THEN
+      #r1 := #r1 + 65536;
+   END_IF;
+   #n1 := (DINT_TO_REAL(#r1) / 32768.0) - 1.0;
+
+   #r1 := (#r1 * 25173 + 13849) MOD 65536;
+   IF #r1 < 0 THEN
+      #r1 := #r1 + 65536;
+   END_IF;
+   #n2 := (DINT_TO_REAL(#r1) / 32768.0) - 1.0;
+   "DB_JEPA_Plant".Int_Rng1 := #r1;
+
+   #r2 := ("DB_JEPA_Plant".Int_Rng2 * 25173 + 13849) MOD 65536;
+   IF #r2 < 0 THEN
+      #r2 := #r2 + 65536;
+   END_IF;
+   #n3 := (DINT_TO_REAL(#r2) / 32768.0) - 1.0;
+
+   #r2 := (#r2 * 25173 + 13849) MOD 65536;
+   IF #r2 < 0 THEN
+      #r2 := #r2 + 65536;
+   END_IF;
+   #n4 := (DINT_TO_REAL(#r2) / 32768.0) - 1.0;
+   "DB_JEPA_Plant".Int_Rng2 := #r2;
+
+   // Advance simulation clock (wraps cleanly at 20.0 s for 4-regime recipe cycle)
+   "DB_JEPA_Plant".Int_SimTime := "DB_JEPA_Plant".Int_SimTime + #ts;
+   #tPhase := "DB_JEPA_Plant".Int_SimTime;
+   WHILE #tPhase >= 20.0 DO
+      #tPhase := #tPhase - 20.0;
+   END_WHILE;
+
+   // Multi-regime healthy exogenous Setpoint generator (20..80 %)
+   IF "DB_JEPA_Plant".AutoSweep THEN
+      IF #tPhase < 5.0 THEN
+         // Regime 1: dual-sine smooth sweep
+         #spTarget := 50.0 + 20.0 * SIN(1.25 * #tPhase) + 8.0 * COS(2.60 * #tPhase);
+      ELSIF #tPhase < 10.0 THEN
+         // Regime 2: triangle ramp
+         IF (#tPhase - 5.0) < 2.5 THEN
+            #spTarget := 24.0 + 20.8 * (#tPhase - 5.0);
+         ELSE
+            #spTarget := 76.0 - 20.8 * (#tPhase - 7.5);
+         END_IF;
+      ELSIF #tPhase < 15.0 THEN
+         // Regime 3: industrial recipe step sequence
+         IF #tPhase < 11.0 THEN
+            #spTarget := 30.0;
+         ELSIF #tPhase < 12.0 THEN
+            #spTarget := 70.0;
+         ELSIF #tPhase < 13.0 THEN
+            #spTarget := 42.0;
+         ELSIF #tPhase < 14.0 THEN
+            #spTarget := 75.0;
+         ELSE
+            #spTarget := 34.0;
+         END_IF;
+      ELSE
+         // Regime 4: higher-frequency mixed wave
+         #spTarget := 50.0 + 17.0 * SIN(1.80 * (#tPhase - 15.0)) + 10.0 * SIN(3.40 * (#tPhase - 15.0));
+      END_IF;
+
+      "DB_JEPA_Plant".Int_SpFilt := 0.78 * "DB_JEPA_Plant".Int_SpFilt + 0.22 * #spTarget;
+      "DB_JEPA_Plant".Setpoint := "DB_JEPA_Plant".Int_SpFilt;
+   END_IF;
+
+   // Clamp exogenous Setpoint
+   IF "DB_JEPA_Plant".Setpoint < 15.0 THEN
+      "DB_JEPA_Plant".Setpoint := 15.0;
+   ELSIF "DB_JEPA_Plant".Setpoint > 85.0 THEN
+      "DB_JEPA_Plant".Setpoint := 85.0;
+   END_IF;
+
+   // PI Controller (acts on measured ProcessValue)
+   #err := "DB_JEPA_Plant".Setpoint - "DB_JEPA_Plant".ProcessValue;
+   "DB_JEPA_Plant".Int_PiInteg := "DB_JEPA_Plant".Int_PiInteg + 0.95 * #err * #ts;
+   IF "DB_JEPA_Plant".Int_PiInteg > 45.0 THEN
+      "DB_JEPA_Plant".Int_PiInteg := 45.0;
+   ELSIF "DB_JEPA_Plant".Int_PiInteg < -45.0 THEN
+      "DB_JEPA_Plant".Int_PiInteg := -45.0;
+   END_IF;
+
+   #uCmd := 50.0 + 1.55 * #err + "DB_JEPA_Plant".Int_PiInteg;
+   IF #uCmd > 100.0 THEN
+      #uCmd := 100.0;
+   ELSIF #uCmd < 0.0 THEN
+      #uCmd := 0.0;
+   END_IF;
+   "DB_JEPA_Plant".ValveOutput := #uCmd;
+
+   // Fault Injection (toggle FaultMode live in TIA Watch Table!)
+   #gain := 1.0;
+   #loadDist := 0.0;
+   #pvBias := 0.0;
+
+   IF "DB_JEPA_Plant".FaultMode = 1 THEN
+      // Fault 1: Valve Stiction (20% deadband -> stick-slip jump)
+      IF ABS(#uCmd - "DB_JEPA_Plant".Int_ValvePos) >= 20.0 THEN
+         "DB_JEPA_Plant".Int_ValvePos := "DB_JEPA_Plant".Int_ValvePos + 0.85 * (#uCmd - "DB_JEPA_Plant".Int_ValvePos);
+      END_IF;
+      "DB_JEPA_Plant".Int_DriftAccum := 0.0;
+   ELSE
+      // Nominal first-order valve servo (tau = 0.18 s)
+      "DB_JEPA_Plant".Int_ValvePos := "DB_JEPA_Plant".Int_ValvePos + (#ts / 0.18) * (#uCmd - "DB_JEPA_Plant".Int_ValvePos);
+
+      IF "DB_JEPA_Plant".FaultMode = 2 THEN
+         // Fault 2: Gradual PV Sensor Drift (PI hides it on PV, breaks MV/Current physics!)
+         "DB_JEPA_Plant".Int_DriftAccum := "DB_JEPA_Plant".Int_DriftAccum + 2.4 * #ts;
+         IF "DB_JEPA_Plant".Int_DriftAccum > 20.0 THEN
+            "DB_JEPA_Plant".Int_DriftAccum := 20.0;
+         END_IF;
+         #pvBias := "DB_JEPA_Plant".Int_DriftAccum;
+      ELSE
+         "DB_JEPA_Plant".Int_DriftAccum := 0.0;
+      END_IF;
+
+      IF "DB_JEPA_Plant".FaultMode = 3 THEN
+         // Fault 3: Unmeasured Process Load Jump (+24% backpressure)
+         #loadDist := 24.0;
+      ELSIF "DB_JEPA_Plant".FaultMode = 4 THEN
+         // Fault 4: Actuator / Pump Gain Drop (52% authority)
+         #gain := 0.52;
+      END_IF;
+   END_IF;
+
+   // Second-order physical plant (flow -> vessel/process stage)
+   #effU := #gain * "DB_JEPA_Plant".Int_ValvePos - #loadDist;
+   "DB_JEPA_Plant".Int_PlantX1 := "DB_JEPA_Plant".Int_PlantX1 + (#ts / 0.35) * (#effU - "DB_JEPA_Plant".Int_PlantX1);
+   "DB_JEPA_Plant".Int_PlantX2 := "DB_JEPA_Plant".Int_PlantX2 + (#ts / 0.25) * ("DB_JEPA_Plant".Int_PlantX1 - "DB_JEPA_Plant".Int_PlantX2);
+
+   // Measured ProcessValue (clamped 0..100 %)
+   "DB_JEPA_Plant".ProcessValue := "DB_JEPA_Plant".Int_PlantX2 + #pvBias + 0.30 * #n1;
+   IF "DB_JEPA_Plant".ProcessValue > 100.0 THEN
+      "DB_JEPA_Plant".ProcessValue := 100.0;
+   ELSIF "DB_JEPA_Plant".ProcessValue < 0.0 THEN
+      "DB_JEPA_Plant".ProcessValue := 0.0;
+   END_IF;
+
+   // Coupled Motor/Pump Current (A)
+   "DB_JEPA_Plant".MotorCurrent := 2.5 + 0.115 * "DB_JEPA_Plant".Int_ValvePos
+                                   + 0.085 * #loadDist
+                                   + 0.045 * ABS(#uCmd - "DB_JEPA_Plant".Int_ValvePos)
+                                   + 0.12 * #n2;
+   IF "DB_JEPA_Plant".MotorCurrent < 0.5 THEN
+      "DB_JEPA_Plant".MotorCurrent := 0.5;
+   END_IF;
+
+   // Coupled Thermal Channel (deg C, tau = 4.0 s)
+   #tempEq := 35.0 + 0.13 * "DB_JEPA_Plant".MotorCurrent * "DB_JEPA_Plant".MotorCurrent + 0.10 * #loadDist;
+   "DB_JEPA_Plant".Int_TempState := "DB_JEPA_Plant".Int_TempState + (#ts / 4.0) * (#tempEq - "DB_JEPA_Plant".Int_TempState);
+   "DB_JEPA_Plant".TempSensor := "DB_JEPA_Plant".Int_TempState + 0.05 * #n1;
+
+   // Two uncoupled PLC EMI / auxiliary distractor tags (LeJEPA must ignore them!)
+   "DB_JEPA_Plant".AuxNoise1 := 0.50 * "DB_JEPA_Plant".AuxNoise1 + 2.2 * #n3;
+   "DB_JEPA_Plant".AuxNoise2 := 0.25 * "DB_JEPA_Plant".AuxNoise2 + 2.5 * #n4;
+
+   // Monotonic scan counter (lets Python detect fresh OB30 updates)
+   "DB_JEPA_Plant".CycleCount := "DB_JEPA_Plant".CycleCount + 1;
+END_FUNCTION
