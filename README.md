@@ -29,7 +29,7 @@ See [PLAN.md](PLAN.md) for the complete phase-by-phase research and engineering 
 | Phase 1 | Masked Temporal LeJEPA on synthetic multi-sensor drive/thermal plant | Done |
 | Phase 2 | Head-to-head SSL benchmark (`LeJEPA` vs `VICReg` vs `EMA-JEPA` vs `MAE`) | Done |
 | Phase 3 | Real public industrial vibration benchmark (CWRU / bearing faults) | Done |
-| Phase 4 | Live ATxmega256A3BU multi-sensor desk rig (vibration / motor / thermal) | Planned |
+| Phase 4 | Live ATxmega256A3BU multi-sensor desk rig (vibration / motor / thermal) | Done |
 | Phase 5 | Siemens TIA Portal integration (Trace CSV + live OPC UA / S7 / Modbus) | Planned |
 
 ## Environment
