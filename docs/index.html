@@ -177,15 +177,42 @@
 
     .controls {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 10px;
       margin-bottom: 16px;
       background: var(--panel);
       border: 1px solid var(--border);
       padding: 10px 14px;
       border-radius: 8px;
     }
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .ctrl-scrub {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding-top: 2px;
+    }
+    .ctrl-scrub input[type="range"] {
+      flex: 1;
+      width: 100%;
+      margin: 0;
+    }
+    .scrub-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--dim);
+      width: 38px;
+      flex: 0 0 38px;
+      font-variant-numeric: tabular-nums;
+    }
+    .scrub-time.end { text-align: right; }
     .controls button {
       background: var(--text);
       color: #09090b;
@@ -196,7 +223,14 @@
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
+    .controls button.btn-play { width: 76px; }
+    .controls button.btn-reset { width: 84px; }
+    .controls button.btn-anim { width: 110px; }
+    .controls button.btn-mode { width: 206px; }
+    .controls button.btn-amp { width: 256px; }
     .controls button.sec {
       background: transparent;
       color: var(--text);
@@ -217,6 +251,7 @@
       font-size: 0.82rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       cursor: pointer;
+      flex: 0 0 auto;
     }
     label {
       font-size: 0.82rem;
@@ -230,16 +265,32 @@
     .pill {
       margin-left: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.79rem;
+      font-size: 0.78rem;
       padding: 4px 10px;
-      min-width: 240px;
+      width: 300px;
+      flex: 0 0 300px;
+      max-width: 100%;
       text-align: center;
-      white-space: nowrap;
+      white-space: pre;
+      overflow: hidden;
       border-radius: 6px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--muted);
       font-variant-numeric: tabular-nums;
+    }
+    .pill.w-p0 { width: 320px; flex: 0 0 320px; }
+    .pill.w-p1 { width: 268px; flex: 0 0 268px; }
+    .pill.w-p2 { width: 356px; flex: 0 0 356px; }
+    .pill.w-p3 { width: 400px; flex: 0 0 400px; }
+    .pill.w-p4 { width: 348px; flex: 0 0 348px; }
+    .pill.w-p5 { width: auto; flex: 0 0 auto; margin-left: 0; white-space: nowrap; }
+    @media (max-width: 720px) {
+      .pill, .pill.w-p0, .pill.w-p1, .pill.w-p2, .pill.w-p3, .pill.w-p4 {
+        width: 100%;
+        flex: 1 1 100%;
+        margin-left: 0;
+      }
     }
     .pill.alarm {
       color: var(--danger);
@@ -316,14 +367,16 @@
     </div>
     <p class="desc" id="tP0Desc"></p>
     <div class="controls">
-      <button id="btnP0Anim"></button>
-      <label>
-        <span id="tP0StepLbl"></span>
-        <input id="p0Slider" type="range" min="0" max="7" step="1" value="7" />
-        <span id="p0StepVal" style="font-family:ui-monospace,monospace;color:#fafafa;min-width:34px;display:inline-block">1000</span>
-      </label>
-      <button id="btnP0Mode" class="sec"></button>
-      <span id="p0Pill" class="pill"></span>
+      <div class="ctrl-row">
+        <button id="btnP0Anim" class="btn-anim"></button>
+        <label>
+          <span id="tP0StepLbl"></span>
+          <input id="p0Slider" type="range" min="0" max="7" step="1" value="7" style="width:110px" />
+          <span id="p0StepVal" style="font-family:ui-monospace,monospace;color:#fafafa;width:36px;text-align:right;display:inline-block">1000</span>
+        </label>
+        <button id="btnP0Mode" class="sec btn-mode"></button>
+        <span id="p0Pill" class="pill w-p0"></span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP0Cloud" width="460" height="320"></canvas>
@@ -343,11 +396,17 @@
     </div>
     <p class="desc" id="tP1Desc"></p>
     <div class="controls">
-      <button id="btnP1Play"></button>
-      <button id="btnP1Reset" class="sec"></button>
-      <select id="selP1Fault" aria-label="Fault scenario"></select>
-      <input id="p1Slider" type="range" min="0" max="188" step="1" value="120" style="flex:1;min-width:110px" />
-      <span id="p1Pill" class="pill"></span>
+      <div class="ctrl-row">
+        <button id="btnP1Play" class="btn-play"></button>
+        <button id="btnP1Reset" class="sec btn-reset"></button>
+        <select id="selP1Fault" aria-label="Fault scenario" style="width:240px"></select>
+        <span id="p1Pill" class="pill w-p1"></span>
+      </div>
+      <div class="ctrl-scrub">
+        <span class="scrub-time">0.0s</span>
+        <input id="p1Slider" type="range" min="0" max="188" step="1" value="120" />
+        <span class="scrub-time end">19.0s</span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP1Sig" width="460" height="320"></canvas>
@@ -367,10 +426,12 @@
     </div>
     <p class="desc" id="tP2Desc"></p>
     <div class="controls">
-      <button id="btnP2S1" class="sec on"></button>
-      <button id="btnP2S2" class="sec"></button>
-      <button id="btnP2S3" class="sec"></button>
-      <span id="p2Pill" class="pill"></span>
+      <div class="ctrl-row">
+        <button id="btnP2S1" class="sec on"></button>
+        <button id="btnP2S2" class="sec"></button>
+        <button id="btnP2S3" class="sec"></button>
+        <span id="p2Pill" class="pill w-p2"></span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP2Left" width="460" height="320"></canvas>
@@ -390,9 +451,11 @@
     </div>
     <p class="desc" id="tP3Desc"></p>
     <div class="controls">
-      <select id="selP3Class" aria-label="CWRU 3 HP Class"></select>
-      <button id="btnP3Amp" class="sec"></button>
-      <span id="p3Pill" class="pill"></span>
+      <div class="ctrl-row">
+        <select id="selP3Class" aria-label="CWRU 3 HP Class" style="width:148px"></select>
+        <button id="btnP3Amp" class="sec btn-amp"></button>
+        <span id="p3Pill" class="pill w-p3"></span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP3Wave" width="460" height="320"></canvas>
@@ -412,13 +475,19 @@
     </div>
     <p class="desc" id="tP4Desc"></p>
     <div class="controls">
-      <button id="btnP4Play"></button>
-      <button id="btnP4Reset" class="sec"></button>
-      <button id="btnP4J1" class="sec"></button>
-      <button id="btnP4J2" class="sec"></button>
-      <button id="btnP4J3" class="sec"></button>
-      <input id="p4Slider" type="range" min="32" max="799" step="1" value="32" style="flex:1;min-width:90px" />
-      <span id="p4Pill" class="pill"></span>
+      <div class="ctrl-row">
+        <button id="btnP4Play" class="btn-play"></button>
+        <button id="btnP4Reset" class="sec btn-reset"></button>
+        <button id="btnP4J1" class="sec"></button>
+        <button id="btnP4J2" class="sec"></button>
+        <button id="btnP4J3" class="sec"></button>
+        <span id="p4Pill" class="pill w-p4"></span>
+      </div>
+      <div class="ctrl-scrub">
+        <span class="scrub-time">1.3s</span>
+        <input id="p4Slider" type="range" min="32" max="799" step="1" value="32" />
+        <span class="scrub-time end">32.0s</span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP4Board" width="460" height="320"></canvas>
@@ -438,7 +507,9 @@
     </div>
     <p class="desc" id="tP5Desc"></p>
     <div class="controls">
-      <span class="pill" id="p5Pill" style="margin-left:0"></span>
+      <div class="ctrl-row">
+        <span class="pill w-p5" id="p5Pill"></span>
+      </div>
     </div>
     <div class="grid-2">
       <canvas id="cP5Arch" width="460" height="320"></canvas>
@@ -502,9 +573,9 @@ const I18N = {
 
     p2Title: "Faza 2: Benchmark SSL 1:1 — LeJEPA vs VICReg vs EMA-JEPA vs MAE",
     p2Desc: "34 pełne treningi na RTX 4060 na identycznym enkoderze i maskowaniu 2D. Przełączaj między 3 testami: czysty sygnał vs <strong>64 kanały szumu (92.8%)</strong>, wrażliwość 1 hiperparametru <code>λ</code> vs siatka 2D VICReg oraz reżim małych batchy <code>B = 16, 32, 128</code>.",
-    p2S1: "1. Czysty vs 64 szumu",
-    p2S2: "2. Wrażliwość λ vs VICReg",
-    p2S3: "3. Małe batche B=16..128",
+    p2S1: "1. Czysty vs 64ch",
+    p2S2: "2. λ vs VICReg",
+    p2S3: "3. Małe batche",
 
     p3Title: "Faza 3: Prawdziwe łożyska przemysłowe CWRU 12 kHz (niewidziane 3 HP)",
     p3Desc: "40 oficjalnych nagrań z 2 akcelerometrów (<code>DE + FE</code>). Model uczony <strong>wyłącznie na zdrowych łożyskach 0–2 HP</strong>, testowany na niewidzianym obciążeniu <code>3 HP</code>. Włącz tryb <strong>Unit-RMS</strong> (usuwa informację o amplitudzie): zwykły próg RMS ślepnie (<code>AUROC = 0.43</code>), a <strong>LeJEPA utrzymuje 1.000</strong>.",
@@ -569,9 +640,9 @@ const I18N = {
 
     p2Title: "Phase 2: Head-to-Head SSL Benchmark — LeJEPA vs VICReg vs EMA vs MAE",
     p2Desc: "34 full trainings on RTX 4060 sharing the identical encoder, 2D masking, and step budget. Switch between Clean vs <strong>64 distractors (92.8% noise)</strong>, 1-knob <code>λ</code> vs 2D VICReg grid, and small-batch edge regime <code>B = 16, 32, 128</code>.",
-    p2S1: "1. Clean vs 64 Noise",
-    p2S2: "2. λ vs VICReg Grid",
-    p2S3: "3. Small Batch B=16..128",
+    p2S1: "1. Clean vs 64ch",
+    p2S2: "2. λ vs VICReg",
+    p2S3: "3. Small Batch",
 
     p3Title: "Phase 3: Real CWRU 12 kHz Industrial Bearings (Unseen 3 HP)",
     p3Desc: "40 official dual-accelerometer (<code>DE + FE</code>) recordings. Pretrained <strong>strictly on healthy 0–2 HP</strong>; <code>3 HP</code> held out completely unseen. Toggle <strong>Unit-RMS</strong> (strips amplitude): static RMS drops to <code>0.43</code> while <strong>LeJEPA holds 1.000 AUROC</strong>.",
@@ -720,8 +791,9 @@ function renderP0() {
   const t = I18N[lang];
   const sSig = P0.sig_snaps[p0Snap], sVic = P0.vic_snaps[p0Snap];
   document.getElementById("p0Slider").value = p0Snap;
-  document.getElementById("p0StepVal").textContent = sSig.step;
-  document.getElementById("p0Pill").textContent = `SIGReg ||μ||=${sSig.mean_err.toFixed(2)} | VICReg ||μ||=${sVic.mean_err.toFixed(2)}`;
+  document.getElementById("p0StepVal").textContent = String(sSig.step).padStart(4, " ");
+  document.getElementById("p0Pill").textContent =
+    `SIGReg ||μ||=${sSig.mean_err.toFixed(2).padStart(4, " ")} | VICReg ||μ||=${sVic.mean_err.toFixed(2).padStart(4, " ")}`;
 
   // Left: 2D cloud unfolding
   let ctx = cP0Cloud, W = ctx.logicalW, H = ctx.logicalH;
@@ -859,8 +931,8 @@ function renderP1() {
 
   const curT = run.t[p1Idx], curSurp = run.jepa[p1Idx], isAlarm = curSurp > P1.thresh;
   const pill = document.getElementById("p1Pill");
-  pill.textContent = `t=${curT.toFixed(1)}s | Surp=${curSurp.toFixed(2)} | ${isAlarm ? "ALARM" : "OK"}`;
-  pill.className = "pill " + (isAlarm ? "alarm" : "ok");
+  pill.textContent = `t=${curT.toFixed(1).padStart(4, " ")}s | Surp=${curSurp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
+  pill.className = "pill w-p1 " + (isAlarm ? "alarm" : "ok");
 
   // Left: Top = live waveforms, Bottom = 37-channel unsupervised skill bars
   let ctx = cP1Sig, W = ctx.logicalW, H = ctx.logicalH;
@@ -1147,8 +1219,8 @@ function renderP3() {
   const pill = document.getElementById("p3Pill");
   const modeKey = p3UnitRms ? "amp_matched" : "unseen_3hp";
   const aucJ = P3.anomaly[modeKey].LeJEPA, aucR = P3.anomaly[modeKey].RMS;
-  pill.textContent = `3 HP ${p3Class} | RMS=${w.rms.toFixed(3)}g | LeJEPA:${aucJ.toFixed(3)} vs RMS:${aucR.toFixed(3)}`;
-  pill.className = "pill " + (isFault ? "alarm" : "ok");
+  pill.textContent = `3 HP ${p3Class.padEnd(6, " ")} | RMS=${w.rms.toFixed(3)}g | JEPA ${aucJ.toFixed(3)} / RMS ${aucR.toFixed(3)}`;
+  pill.className = "pill w-p3 " + (isFault ? "alarm" : "ok");
 
   // Left: Real 12 kHz CWRU DE & FE waveform + Zero-Shot AUROC comparison strip
   let ctx = cP3Wave, W = ctx.logicalW, H = ctx.logicalH;
@@ -1222,7 +1294,7 @@ function renderP3() {
     ["LeJEPA (Fleet SSL)", "#f59e0b", false, "LeJEPA Fleet SSL (80.8%→83.2%)"],
     ["LeJEPA (Healthy)", "#fbbf24", true, "LeJEPA Healthy (65.7%→82.3%)"],
     ["MAE (Healthy)", "#a1a1aa", true, "MAE Healthy (50.6%→79.2%)"],
-    ["Untrained Enc", "#52525b", true, "Untrained Enc (52.9%→67.8%)"],
+    ["Untrained Enc", "#71717a", true, "Untrained Enc (52.9%→67.8%)"],
   ];
   series.forEach(([key, col, dashed, lbl], sIdx) => {
     const d = P3.fewshot_3hp[key];
@@ -1275,7 +1347,7 @@ function drawXmegaBoard(ctx, x0, y0, bw, bh, pwmHw, pa0Val, isAlarm) {
   ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
   ctx.fillText(`HW PWM: ${String(pwmHw).padStart(3, " ")}`, lx + lw * 0.5, ly + 27);
   ctx.font = "10px ui-monospace, monospace";
-  ctx.fillText(`PE4 = ${Math.round(frac * 100)}%`, lx + lw * 0.5, ly + 44);
+  ctx.fillText(`PE4 = ${String(Math.round(frac * 100)).padStart(3, " ")}%`, lx + lw * 0.5, ly + 44);
 
   // Optical rays
   const sx = x0 + bw * 0.52, sy = y0 + bh - 24;
@@ -1290,7 +1362,7 @@ function drawXmegaBoard(ctx, x0, y0, bw, bh, pwmHw, pa0Val, isAlarm) {
   ctx.fillStyle = "#1c170b"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4;
   ctx.fillRect(sx - 44, sy - 10, 88, 22); ctx.strokeRect(sx - 44, sy - 10, 88, 22);
   ctx.fillStyle = "#f59e0b"; ctx.font = "600 10px ui-monospace, monospace";
-  ctx.fillText(`PA0: ${Math.round(pa0Val)}`, sx, sy + 5);
+  ctx.fillText(`PA0: ${String(Math.round(pa0Val)).padStart(4, " ")}`, sx, sy + 5);
 }
 
 function renderP4() {
@@ -1303,8 +1375,8 @@ function renderP4() {
 
   const segName = p4Idx < 200 ? "Healthy" : (p4Idx < 400 ? "Brownout" : (p4Idx < 600 ? "Stuck" : "Drop"));
   const pill = document.getElementById("p4Pill");
-  pill.textContent = `t=${(p4Idx * P4.dt).toFixed(1)}s | ${segName} | Surp=${surp.toFixed(2)} ${isAlarm ? "ALARM" : "OK"}`;
-  pill.className = "pill " + (isAlarm ? "alarm" : "ok");
+  pill.textContent = `t=${(p4Idx * P4.dt).toFixed(1).padStart(4, " ")}s | ${segName.padEnd(8, " ")} | Surp=${surp.toFixed(2).padStart(5, " ")} | ${isAlarm ? "ALARM" : "OK   "}`;
+  pill.className = "pill w-p4 " + (isAlarm ? "alarm" : "ok");
 
   // Left: Animated ATxmega board + 6 real live ADC channel bars + alarm status bar
   let ctx = cP4Board, W = ctx.logicalW, H = ctx.logicalH;
@@ -1336,8 +1408,8 @@ function renderP4() {
   ctx.font = "700 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
   ctx.fillText(
     isAlarm
-      ? `ALARM — cmd=${uCmd} vs hw=${uHw} (Surp ${surp.toFixed(2)} > ${P4.thresh.toFixed(2)})`
-      : `OK — cmd=${uCmd}, PA0=${adc[0]} (Surp ${surp.toFixed(2)} <= ${P4.thresh.toFixed(2)})`,
+      ? `ALARM — cmd=${String(uCmd).padStart(3, " ")} vs hw=${String(uHw).padStart(3, " ")} (Surp ${surp.toFixed(2).padStart(5, " ")} > ${P4.thresh.toFixed(2)})`
+      : `OK — cmd=${String(uCmd).padStart(3, " ")}, PA0=${String(Math.round(adc[0])).padStart(4, " ")} (Surp ${surp.toFixed(2).padStart(5, " ")} <= ${P4.thresh.toFixed(2)})`,
     W * 0.5, 242
   );
 
@@ -1416,31 +1488,54 @@ function renderP5() {
     ctx.fillStyle = hi ? "rgba(245,158,11,0.10)" : "#111114";
     ctx.strokeStyle = hi ? "#f59e0b" : "#3f3f46"; ctx.lineWidth = 1.4;
     ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = hi ? "#f59e0b" : "#fafafa"; ctx.font = "600 11.5px ui-monospace, monospace"; ctx.textAlign = "center";
-    ctx.fillText(title, x + w / 2, y + 24);
-    ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace";
-    ctx.fillText(sub, x + w / 2, y + 42);
+    ctx.fillStyle = hi ? "#f59e0b" : "#fafafa"; ctx.font = "600 10.8px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(title, x + w / 2, y + 25);
+    ctx.fillStyle = "#a1a1aa"; ctx.font = "9.8px ui-monospace, monospace";
+    ctx.fillText(sub, x + w / 2, y + 44);
   }
-  box(20, 52, 180, 58, "Siemens S7 / PLCSIM", "OB30 PID_Compact + Plant", false);
-  box(260, 52, 180, 58, "PyTorch LeJEPA", "RTX 4060 (<2 ms)", true);
-  box(20, 178, 180, 58, "TIA Trace CSV", "1–10 ms Offline Capture", false);
-  box(260, 178, 180, 58, "PLC DB_JEPA_Diag", "AnomalyScore + FaultFlag", true);
 
-  // Arrows
-  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(200, 74); ctx.lineTo(256, 74); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(260, 92); ctx.lineTo(204, 92); ctx.stroke();
-  ctx.strokeStyle = "#71717a"; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.moveTo(200, 206); ctx.lineTo(256, 206); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(350, 110); ctx.lineTo(350, 176); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "center";
-  ctx.fillText("OPC UA / S7 / Modbus", 230, 66);
-  ctx.fillText("Score + Fault", 230, 108);
+  function arrow(x1, y1, x2, y2, col, dashed) {
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.6;
+    ctx.setLineDash(dashed ? [4, 3] : []);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(y2 - y1, x2 - x1), sz = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - sz * Math.cos(ang - 0.45), y2 - sz * Math.sin(ang - 0.45));
+    ctx.lineTo(x2 - sz * Math.cos(ang + 0.45), y2 - sz * Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
+  }
 
-  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.fillRect(20, 260, W - 40, 42); ctx.strokeRect(20, 260, W - 40, 42);
-  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.5px ui-monospace, monospace";
-  ctx.fillText("Watch-Table Faults: Valve Stiction · Sensor Drift · Load Jump", W * 0.5, 285);
+  // Symmetric 2x2 grid: left x=16..174 (w=158), center gap=112px (174..286), right x=286..444 (w=158)
+  const bxL = 16, bxR = 286, bw = 158, bh = 62, byT = 46, byB = 168;
+  box(bxL, byT, bw, bh, "Siemens S7 / PLCSIM", "OB30 50ms · Plant", false);
+  box(bxR, byT, bw, bh, "PyTorch LeJEPA", "RTX 4060 (~2 ms)", true);
+  box(bxL, byB, bw, bh, "TIA Trace CSV", "Offline 1-50 ms", false);
+  box(bxR, byB, bw, bh, "DB_JEPA_Plant", "Score · Flag · HB", true);
+
+  // Horizontal live loop arrows in 112px center gap (x=174..286, mid=230)
+  arrow(bxL + bw, byT + 20, bxR, byT + 20, "#f59e0b", false);
+  arrow(bxR, byT + 44, bxL + bw, byT + 44, "#fafafa", false);
+  ctx.font = "600 9.5px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillStyle = "#f59e0b"; ctx.fillText("OPC UA / S7", 230, byT + 12);
+  ctx.fillStyle = "#d4d4d8"; ctx.fillText("Score + Flag", 230, byT + 59);
+
+  // Symmetric vertical arrows connecting top & bottom rows (y=108..168)
+  const cxL = bxL + bw / 2, cxR = bxR + bw / 2;
+  arrow(cxL, byT + bh, cxL, byB, "#71717a", true);
+  arrow(cxR, byT + bh, cxR, byB, "#f59e0b", false);
+  ctx.font = "9.5px ui-monospace, monospace";
+  ctx.fillStyle = "#a1a1aa"; ctx.textAlign = "left";
+  ctx.fillText("Trace CSV", cxL + 8, 141);
+  ctx.fillStyle = "#f59e0b"; ctx.textAlign = "right";
+  ctx.fillText("DB write-back", cxR - 8, 141);
+
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
+  ctx.fillRect(16, 254, W - 32, 46); ctx.strokeRect(16, 254, W - 32, 46);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("Watch-Table Faults: Stiction · PV Drift · Load Jump · Gain Drop", W * 0.5, 281);
 
   ctx = cP5Spec; W = ctx.logicalW; H = ctx.logicalH;
   ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
@@ -1450,8 +1545,8 @@ function renderP5() {
     ["Tier 1 (Offline)", "06_tia_portal_bridge.py — TIA Trace .csv parser"],
     ["Tier 2 (OPC UA)", "asyncua client for S7-1500 / PLCSIM Advanced"],
     ["Tier 2 (S7 / MB)", "python-snap7 (PUT/GET) & pymodbus TCP"],
-    ["SCL Reference", "plc/OB30_PlantSim.scl + DB_JEPA_Diag layout"],
-    ["Live Signals", "[Setpoint, ProcessValue, Output, LoadProxy]"],
+    ["SCL Reference", "plc/TIA_JEPA_Plant.scl (DB + OB30 50 ms)"],
+    ["Live Signals", "[Setpoint, PV, ValveOut, Current, Temp + 2 EMI]"],
     ["Write-Back DB", "JEPA_AnomalyScore (REAL) + JEPA_FaultFlag (BOOL)"],
   ];
   items.forEach(([k, v], i) => {
