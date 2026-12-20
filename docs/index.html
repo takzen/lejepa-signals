@@ -3,799 +3,1536 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LeJEPA-Signals — Self-Supervised World Models for Physical & Industrial Signals</title>
-  <meta name="description" content="Pure-PyTorch LeJEPA + SIGReg applied to noisy multi-sensor plants, real CWRU industrial bearings, live ATxmega256A3BU hardware, and Siemens TIA Portal." />
+  <title>LeJEPA-Signals</title>
   <style>
     :root {
-      --bg: #0b111b;
-      --bg-elev: #121b2b;
-      --bg-card: #162133;
-      --border: #24344d;
-      --text: #e6edf7;
-      --muted: #93a7c2;
-      --accent: #38bdf8;
-      --accent-2: #2dd4bf;
-      --warn: #f59e0b;
+      --bg: #09090b;
+      --card: #111114;
+      --panel: #16161a;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
       --ok: #22c55e;
-      --radius: 14px;
-      --maxw: 1120px;
+      --noise: #52525b;
     }
-
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
-                  radial-gradient(900px 500px at 85% 0%, rgba(45, 212, 191, 0.10), transparent 55%),
-                  var(--bg);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
       color: var(--text);
       line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    /* Top Nav */
-    .nav {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      backdrop-filter: blur(12px);
-      background: rgba(11, 17, 27, 0.85);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-inner {
-      max-width: var(--maxw);
-      margin: 0 auto;
-      padding: 12px 20px;
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 36px 20px 72px; }
+    header {
       display: flex;
-      align-items: center;
+      flex-wrap: nowrap;
       justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .brand {
-      font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 0 12px var(--accent);
-    }
-    .nav-links {
-      display: flex;
       align-items: center;
       gap: 16px;
-      flex-wrap: wrap;
-      font-size: 0.88rem;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
     }
-    .nav-links a { color: var(--muted); font-weight: 500; }
-    .nav-links a:hover { color: var(--text); text-decoration: none; }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      border-radius: 9px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--text);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, transform 0.1s;
-    }
-    .btn:hover { border-color: var(--accent); background: #1a2940; text-decoration: none; }
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #0d9488);
-      border-color: transparent;
-      color: #fff;
-    }
-    .btn-primary:hover { filter: brightness(1.08); }
-
-    .lang-toggle {
+    .head-title { flex: 1; min-width: 0; }
+    h1 { margin: 0; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); margin: 4px 0 0; font-size: 0.92rem; }
+    .head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .lang-switch {
       display: inline-flex;
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 6px;
       overflow: hidden;
-      background: var(--bg-elev);
+      background: var(--card);
     }
-    .lang-toggle button {
-      border: 0;
+    .lang-switch button {
       background: transparent;
       color: var(--muted);
-      font-weight: 700;
+      border: none;
+      padding: 5px 10px;
+      min-width: 36px;
       font-size: 0.78rem;
-      padding: 6px 10px;
+      font-weight: 600;
+      border-radius: 0;
       cursor: pointer;
     }
-    .lang-toggle button.active {
-      background: var(--accent);
-      color: #06131f;
+    .lang-switch button.active {
+      background: var(--text);
+      color: #09090b;
+    }
+    .gh-link {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      min-width: 158px;
+      text-align: center;
+      white-space: nowrap;
+      border-radius: 6px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .gh-link:hover { border-color: var(--border-hi); color: var(--text); }
+    @media (max-width: 720px) {
+      header { flex-wrap: wrap; }
     }
 
-    /* Container */
-    .container {
-      max-width: var(--maxw);
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    /* Hero */
-    .hero {
-      padding: 56px 0 36px;
-    }
-    .badge-row {
-      display: flex;
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .pill {
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(56, 189, 248, 0.08);
-      color: var(--accent);
-    }
-    .pill.done {
-      background: rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.35);
-      color: #4ade80;
-    }
-    .pill.next {
-      background: rgba(245, 158, 11, 0.12);
-      border-color: rgba(245, 158, 11, 0.4);
-      color: #fbbf24;
-    }
-    h1 {
-      margin: 0 0 14px;
-      font-size: clamp(2rem, 4.5vw, 3.1rem);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-    }
-    .hero-sub {
-      max-width: 780px;
-      font-size: 1.08rem;
-      color: var(--muted);
-      margin: 0 0 28px;
-    }
-
-    /* Headline KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 32px;
-    }
-    .kpi {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-    }
-    .kpi-val {
-      font-size: 1.55rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .kpi-label {
-      margin-top: 4px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    /* How it works strip */
-    .how-box {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px 24px;
-      margin-bottom: 42px;
-    }
-    .how-title {
-      margin: 0 0 14px;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-    .steps-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-    }
-    .step-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .step-num {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--accent-2);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .step-item h3 {
-      margin: 4px 0 6px;
-      font-size: 0.96rem;
-    }
-    .step-item p {
-      margin: 0;
-      font-size: 0.86rem;
-      color: var(--muted);
-    }
-
-    /* Phase Sections */
-    .phase-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 26px;
       margin-bottom: 28px;
     }
-    .phase-card.upcoming {
-      border-style: dashed;
-      border-color: rgba(245, 158, 11, 0.5);
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), var(--bg-card));
+    @media (max-width: 820px) {
+      .roadmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .phase-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .phase-head h2 {
-      margin: 6px 0 0;
-      font-size: 1.4rem;
-      letter-spacing: -0.02em;
-    }
-    .phase-summary {
-      margin: 0 0 18px;
-      color: var(--muted);
-      font-size: 0.96rem;
-      max-width: 880px;
-    }
-
-    .metrics-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .metric-chip {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
-    }
-    .metric-chip strong { color: var(--text); }
-    .metric-chip span { color: var(--muted); }
-
-    .takeaway {
-      border-left: 3px solid var(--accent-2);
-      background: rgba(45, 212, 191, 0.06);
-      padding: 11px 14px;
-      border-radius: 0 9px 9px 0;
-      margin-bottom: 18px;
-      font-size: 0.9rem;
-    }
-    .takeaway strong { color: var(--accent-2); }
-
-    .fig-wrap {
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      cursor: zoom-in;
-      transition: transform 0.15s, box-shadow 0.15s;
-    }
-    .fig-wrap:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-    }
-    .fig-wrap img {
+    .step {
       display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 6px;
-    }
-    .fig-cap {
-      margin-top: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Compact Table */
-    .table-wrap { overflow-x: auto; margin-bottom: 16px; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    th, td {
-      text-align: left;
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       padding: 9px 11px;
-      border-bottom: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--dim);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
-    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    tr.hl td { background: rgba(56, 189, 248, 0.08); font-weight: 600; }
-
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 30px 0 46px;
-      margin-top: 40px;
+    .step.hw { border-style: dashed; border-color: #3f3f46; }
+    .hw-badge {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.65rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .step strong {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
       color: var(--muted);
-      font-size: 0.86rem;
+      margin-bottom: 2px;
     }
-    .footer-inner {
+    .step.done {
+      border-color: var(--border-hi);
+      color: var(--muted);
+    }
+    .step.done:hover, .step.hw:hover { border-color: var(--accent); background: rgba(245, 158, 11, 0.08); }
+    .step.done strong { color: var(--text); }
+    .step.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .step.active strong { color: var(--accent); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .card.hidden { display: none; }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card h2 { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .tag:hover { background: rgba(245, 158, 11, 0.22); }
+    .desc { color: var(--muted); margin: 0 0 16px; font-size: 0.9rem; max-width: 84ch; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      color: var(--text);
+      background: #1c1c21;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    .controls button {
+      background: var(--text);
+      color: #09090b;
+      border: none;
+      padding: 6px 12px;
+      text-align: center;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .controls button.sec {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+    }
+    .controls button.sec.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .controls button:hover { opacity: 0.88; }
+    .controls select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      cursor: pointer;
+    }
+    label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 2px;
+    }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+    .pill {
+      margin-left: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.79rem;
+      padding: 4px 10px;
+      min-width: 240px;
+      text-align: center;
+      white-space: nowrap;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.alarm {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .pill.ok {
+      color: var(--accent);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    canvas {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    .lesson-nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
     }
+    .lesson-nav button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lesson-nav button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .lesson-nav button:disabled { opacity: 0.35; cursor: default; }
 
-    /* Lightbox Modal */
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 9, 16, 0.92);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-      cursor: zoom-out;
+    footer {
+      color: var(--dim);
+      font-size: 0.8rem;
+      margin-top: 28px;
+      text-align: center;
     }
-    .lightbox.open { display: flex; }
-    .lightbox img {
-      max-width: 96vw;
-      max-height: 92vh;
-      background: #fff;
-      border-radius: 10px;
-      padding: 8px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-
-    /* Language visibility */
-    body[data-lang="pl"] .en { display: none !important; }
-    body[data-lang="en"] .pl { display: none !important; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
   </style>
 </head>
-<body data-lang="pl">
-
-  <!-- Navigation -->
-  <nav class="nav">
-    <div class="nav-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        LeJEPA-Signals
-      </div>
-      <div class="nav-links">
-        <a href="#phase0">0: SIGReg</a>
-        <a href="#phase1">1: Plant</a>
-        <a href="#phase2">2: Benchmark</a>
-        <a href="#phase3">3: CWRU</a>
-        <a href="#phase4">4: ATxmega</a>
-        <a href="#phase5">5: TIA Portal</a>
-      </div>
-      <div class="nav-actions">
-        <div class="lang-toggle" aria-label="Language switch">
-          <button id="btn-pl" class="active" onclick="setLang('pl')">PL</button>
-          <button id="btn-en" onclick="setLang('en')">EN</button>
-        </div>
-        <a class="btn btn-primary" href="https://github.com/takzen/lejepa-signals" target="_blank" rel="noopener">GitHub</a>
-      </div>
+<body>
+<div class="wrap">
+  <header>
+    <div class="head-title">
+      <h1>LeJEPA-Signals</h1>
+      <p class="sub" id="tSub"></p>
     </div>
-  </nav>
-
-  <main class="container">
-
-    <!-- Hero -->
-    <section class="hero">
-      <div class="badge-row">
-        <span class="pill">Pure PyTorch · RTX 4060</span>
-        <span class="pill">LeJEPA + SIGReg (arXiv:2511.08544)</span>
-        <span class="pill done pl">Fazy 0–4 ukończone</span>
-        <span class="pill done en">Phases 0–4 Complete</span>
-        <span class="pill next pl">Faza 5: TIA Portal wkrótce</span>
-        <span class="pill next en">Phase 5: TIA Portal Next</span>
+    <div class="head-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button id="langPl" class="active">PL</button>
+        <button id="langEn">EN</button>
       </div>
-
-      <h1 class="pl">LeJEPA dla sygnałów fizycznych, przemysłowych i sprzętu live</h1>
-      <h1 class="en">LeJEPA for Real Physical, Industrial &amp; Live Hardware Signals</h1>
-
-      <p class="hero-sub pl">
-        Samonadzorowana architektura <strong>LeJEPA + SIGReg</strong> napisana od zera w czystym PyTorchu — bez dekodera przebiegów, bez EMA i bez stop-gradientu. Przetestowana krok po kroku: od matematyki na RTX 4060, przez zaszumione obiekty wielokanałowe i prawdziwe wibracje łożysk <strong>CWRU</strong>, aż po działającą na żywo płytkę <strong>ATxmega256A3BU</strong> (a w kolejnym kroku <strong>Siemens TIA Portal</strong>).
-      </p>
-      <p class="hero-sub en">
-        A from-scratch pure-PyTorch research lab applying <strong>LeJEPA + SIGReg</strong> (Balestriero &amp; LeCun, 2025) — no waveform decoder, no EMA target network, no stop-gradient — to noisy multi-sensor plants, real <strong>CWRU</strong> bearing vibrations, a live <strong>ATxmega256A3BU</strong> microcontroller rig, and next: <strong>Siemens TIA Portal</strong>.
-      </p>
-
-      <!-- Headline KPIs -->
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-val">6.1× / 21×</div>
-          <div class="kpi-label pl">Szybszy trening i mniej VRAM niż VICReg (D = 4096)</div>
-          <div class="kpi-label en">Faster fwd+bwd &amp; lower VRAM than VICReg (D = 4096)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">5/5 · 0/64</div>
-          <div class="kpi-label pl">Odkryte czujniki fizyczne vs odrzucone kanały szumu (bez etykiet)</div>
-          <div class="kpi-label en">Physical sensors discovered vs noise channels rejected (zero labels)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">1.000 AUROC</div>
-          <div class="kpi-label pl">Prawdziwe łożyska CWRU 12 kHz (niewidziane 3 HP i test unit-RMS)</div>
-          <div class="kpi-label en">Real CWRU 12 kHz bearings (unseen 3 HP &amp; unit-RMS stress test)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">2.3 ms @ 50 Hz</div>
-          <div class="kpi-label pl">Inferencja live na płytce ATxmega256A3BU przez USB CDC</div>
-          <div class="kpi-label en">Live online GPU inference on ATxmega256A3BU over USB CDC</div>
-        </div>
-      </div>
-
-      <!-- Plain-language How it works -->
-      <div class="how-box">
-        <h2 class="how-title pl">O co chodzi w 3 krokach?</h2>
-        <h2 class="how-title en">How It Works in 3 Steps</h2>
-        <div class="steps-row">
-          <div class="step-item">
-            <div class="step-num">01 · Learn Healthy Physics</div>
-            <h3 class="pl">Uczymy się tylko zdrowej pracy</h3>
-            <h3 class="en">Train Strictly on Healthy Runs</h3>
-            <p class="pl">Model widzi wyłącznie normalną pracę maszyny (różne prędkości, obciążenia, zaszumione kanały). Nie potrzebuje ani jednego przykładu awarii.</p>
-            <p class="en">The encoder sees only normal operation across changing setpoints and noisy channels — zero labeled failure data required.</p>
-          </div>
-          <div class="step-item">
-            <div class="step-num">02 · SIGReg (No Heuristics)</div>
-            <h3 class="pl">Przewidywanie stanu + SIGReg</h3>
-            <h3 class="en">Latent Prediction + SIGReg</h3>
-            <p class="pl">Zamiast odtwarzać surowy szum, model przewiduje przyszły stan ukryty. Test normalności Eppsa-Pulleya (SIGReg) pilnuje, by reprezentacja nie zapadła się w punkt.</p>
-            <p class="en">Instead of reconstructing noisy waveforms, it predicts future latent states while Epps-Pulley Gaussianity regularization prevents collapse with 1 knob (&lambda;).</p>
-          </div>
-          <div class="step-item">
-            <div class="step-num">03 · Latent Surprise</div>
-            <h3 class="pl">Zaskoczenie = Alarm awarii</h3>
-            <h3 class="en">Prediction Surprise = Fault</h3>
-            <p class="pl">Gdy coś się psuje (zużycie łożyska, dryft czujnika, zacięty PWM), fizyka przestaje się zgadzać z predykcją — błąd w przestrzeni ukrytej natychmiast rośnie.</p>
-            <p class="en">When real physics break (bearing wear, sensor drift, stuck actuator), latent surprise spikes immediately — even while raw values stay inside static limits.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PHASE 0 -->
-    <section id="phase0" class="phase-card">
-      <div class="phase-head">
-        <div>
-          <span class="pill done">Phase 0 · Done</span>
-          <h2 class="pl">Czysto-PyTorchowy SIGReg vs VICReg (weryfikacja matematyczna i GPU)</h2>
-          <h2 class="en">Pure-PyTorch SIGReg vs VICReg (Statistical &amp; GPU Verification)</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/01_sigreg_from_scratch.py" target="_blank" rel="noopener">01_sigreg_from_scratch.py &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Implementacja od zera losowych projekcji Craméra-Wolda i testu normalności Eppsa-Pulleya (<code>t_max=3, K=17</code>) ze sprawdzeniem gradientów (<code>gradcheck=True</code>) i bezpośrednim porównaniem z macierzowym VICReg (<code>O(D&sup2;)</code>) na RTX 4060.
-      </p>
-      <p class="phase-summary en">
-        First-principles implementation of Cram&eacute;r-Wold slicing + Epps-Pulley characteristic-function quadrature (<code>t_max=3, K=17</code>), verified via <code>float64</code> finite-difference <code>gradcheck</code> and benchmarked head-to-head against <code>O(D&sup2;)</code> VICReg on an RTX 4060.
-      </p>
-      <div class="metrics-strip">
-        <div class="metric-chip"><strong>gradcheck</strong> <span>PASS (float64)</span></div>
-        <div class="metric-chip"><strong>D = 4096</strong> <span>SIGReg 3.9–6.1× faster</span></div>
-        <div class="metric-chip"><strong>VRAM (B=16, D=4096)</strong> <span>12.3 MB vs 256 MB (21×)</span></div>
-        <div class="metric-chip"><strong>Small-batch null (B=16..256)</strong> <span>SIGReg flat 1.05 vs VICReg 13× bias</span></div>
-      </div>
-      <div class="takeaway pl">
-        <strong>Kluczowy wniosek:</strong> Przy pełnym kolapsie do stałej wektora gradient VICReg spada dokładnie do <code>0.0000</code> (punkt siodłowy), a przy małych batchach (<code>B &lt; D</code>) jego kara kowariancji rośnie 13× na idealnym rozkładzie <code>N(0, I)</code>. SIGReg daje silny gradient przywracający i płaską wartość bazową dla każdego <code>B</code>.
-      </div>
-      <div class="takeaway en">
-        <strong>Key finding:</strong> Under exact constant collapse VICReg has zero restoring gradient (<code>||g|| = 0.0000</code>), and in the small-batch regime (<code>B &lt; D</code>) its covariance error inflates 13&times; on perfect <code>N(0, I)</code> samples. SIGReg stays flat at analytical <code>E[T_EP] = 1.052</code> across all batch sizes.
-      </div>
-      <div class="fig-wrap" onclick="openLightbox(this)">
-        <img src="assets/phase0_sigreg_diagnostics.png" alt="Phase 0 SIGReg vs VICReg Diagnostics" loading="lazy" />
-      </div>
-      <div class="fig-cap">
-        <span class="pl">A: Prostowanie 2D banana do N(0,I) · B: Wykrywanie trybów kolapsu · C: Skalowanie czasu vs D · D: Małe batche B &lt; D</span>
-        <span class="en">A: 2D manifold unfolding to N(0,I) · B: Failure mode detection · C: GPU latency vs D · D: Small-batch bias (B &lt; D)</span>
-        <span class="pl">Kliknij wykres, aby powiększyć</span>
-        <span class="en">Click figure to zoom</span>
-      </div>
-    </section>
-
-    <!-- PHASE 1 -->
-    <section id="phase1" class="phase-card">
-      <div class="phase-head">
-        <div>
-          <span class="pill done">Phase 1 · Done</span>
-          <h2 class="pl">Czasowo-kanałowe LeJEPA na wielokanałowym obiekcie napędowym (+32 kanały szumu)</h2>
-          <h2 class="en">Spatio-Temporal Action-Conditioned LeJEPA (+32 Distractor Channels)</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/02_temporal_lejepa.py" target="_blank" rel="noopener">02_temporal_lejepa.py &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Sprzężony symulator napędu elektromechaniczno-termicznego (<code>100 Hz</code>, 5 kanałów fizycznych: prędkość, prąd, wyjście PI, obwiednia wibracji, temperatura + 32 kanały szumu i zakłóceń EMI). Enkoder grupowany <code>groups=C</code> zapobiega przejęciu przestrzeni przez najwolniejszy czujnik (temperaturę), a maskowanie 2D (czas &times; kanały) uczy zarówno dynamiki, jak i praw fizycznych między czujnikami.
-      </p>
-      <p class="phase-summary en">
-        Coupled 100 Hz electro-mechanical + thermal plant (5 closed-loop sensors + 32 colored-noise/EMI distractors). A grouped channel-factored encoder (<code>groups=C</code>) prevents slow-channel hijacking, while 2D time&times;channel masking learns both temporal dynamics and cross-sensor laws purely via <code>0.95 L_pred + 0.05 L_SIGReg</code>.
-      </p>
-      <div class="metrics-strip">
-        <div class="metric-chip"><strong>Overall AUROC / AP</strong> <span>0.950 / 0.949 (vs PCA 0.768, Raw-Z 0.747)</span></div>
-        <div class="metric-chip"><strong>Active Channels Found</strong> <span>5/5 physical · 0/32 distractors (R&sup2;=0.0001)</span></div>
-        <div class="metric-chip"><strong>Frozen Linear Probes</strong> <span>Load 0.89 · Power 0.95 · Temp 0.87 · Wear 0.75</span></div>
-        <div class="metric-chip"><strong>Hard Healthy FPR</strong> <span>2.90%</span></div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Fault Scenario (Unseen)</th>
-              <th>LeJEPA AUROC / AP</th>
-              <th>PCA-SPE AUROC / AP</th>
-              <th>Raw-Z AUROC / AP</th>
-              <th>Latency</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Bearing impulse wear</td><td><strong>0.993 / 0.993</strong></td><td>0.885 / 0.795</td><td>0.805 / 0.698</td><td>0.33 s</td></tr>
-            <tr><td>Sudden mechanical drag</td><td><strong>0.968 / 0.918</strong></td><td>0.908 / 0.889</td><td>0.924 / 0.915</td><td>0.52 s</td></tr>
-            <tr><td>Gradual current sensor drift</td><td><strong>0.839 / 0.585</strong></td><td>0.543 / 0.325</td><td>0.562 / 0.321</td><td>11.73 s</td></tr>
-            <tr><td>Intermittent wiring drop</td><td><strong>0.978 / 0.948</strong></td><td>0.698 / 0.328</td><td>0.667 / 0.280</td><td>0.36 s</td></tr>
-            <tr class="hl"><td>OVERALL (All 4 Faults)</td><td>0.950 / 0.949</td><td>0.768 / 0.786</td><td>0.747 / 0.766</td><td>&mdash;</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fig-wrap" onclick="openLightbox(this)">
-        <img src="assets/phase1_temporal_lejepa.png" alt="Phase 1 Spatio-Temporal LeJEPA Results" loading="lazy" />
-      </div>
-      <div class="fig-cap">
-        <span class="pl">A: Trening bez kolapsu · B: Nienadzorowane odrzucenie 32 dystraktorów · C: Sondy liniowe ukrytych stanów · D: Przebiegi anomalii dla 4 usterek</span>
-        <span class="en">A: Collapse-free training · B: Unsupervised rejection of 32 distractors · C: Hidden state linear probes · D: Zero-shot fault timelines</span>
-        <span class="pl">Kliknij wykres, aby powiększyć</span>
-        <span class="en">Click figure to zoom</span>
-      </div>
-    </section>
-
-    <!-- PHASE 2 -->
-    <section id="phase2" class="phase-card">
-      <div class="phase-head">
-        <div>
-          <span class="pill done">Phase 2 · Done</span>
-          <h2 class="pl">Benchmark SSL 1:1 — LeJEPA vs VICReg-TS vs EMA-JEPA vs MAE (34 treningi GPU)</h2>
-          <h2 class="en">Head-to-Head SSL Benchmark — LeJEPA vs VICReg-TS vs EMA-JEPA vs MAE</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/03_benchmark_ssl.py" target="_blank" rel="noopener">03_benchmark_ssl.py &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Uczciwe porównanie 4 paradygmatów na identycznym szkielecie, maskowaniu i budżecie kroków: czysty sygnał (<code>5</code> kan.) vs ciężki szum (<code>5</code> fiz. + <code>64</code> dystraktory = <code>92.8%</code> szumu), wrażliwość na hiperparametry (1 gałka <code>&lambda;</code> vs siatka 2D VICReg) oraz małe batche (<code>B = 16, 32, 128</code>).
-      </p>
-      <p class="phase-summary en">
-        Apples-to-apples ablation sharing the identical encoder, predictor trunk, 2D masking, and optimizer budget across Clean (5 ch) vs Heavy Noise (69 ch, 92.8% distractors), hyperparameter sweeps (1-knob &lambda; vs 2D VICReg grid), and edge batch sizes (<code>B = 16, 32, 128</code>).
-      </p>
-      <div class="metrics-strip">
-        <div class="metric-chip"><strong>LeJEPA Clean &rarr; 64 Noise</strong> <span>AUROC 0.912 &rarr; 0.919 (zero drop)</span></div>
-        <div class="metric-chip"><strong>Effective Rank / Ch</strong> <span>LeJEPA 2.34 vs VICReg 1.01 / EMA 1.13 / MAE 1.05</span></div>
-        <div class="metric-chip"><strong>Raw Global MAE (69ch)</strong> <span>AUROC drops to 0.723 under 64 distractors</span></div>
-        <div class="metric-chip"><strong>Small Batches (B=16/32)</strong> <span>LeJEPA beats VICReg &amp; EMA on AUROC and R&sup2;</span></div>
-      </div>
-      <div class="takeaway pl">
-        <strong>Uczciwy wniosek:</strong> Surowy MAE załamuje się przy 64 dystraktorach (<code>0.723</code>), ale po dołożeniu naszego filtra kanałów też osiąga wysokie AUROC (<code>0.937</code>) — kosztem kolapsu wymiarowego (<code>Rank 1.05</code>) i niestabilnych cech przy małych batchach. LeJEPA jako jedyna zachowuje &gt;2× wyższy rząd reprezentacji (<code>2.34</code>) i płaską stabilność w 70× zakresie jednego hiperparametru <code>&lambda;</code>.
-      </div>
-      <div class="takeaway en">
-        <strong>Honest takeaway:</strong> Standard global-MSE MAE drops to <code>0.723</code> under 64 distractors; adding our per-channel skill filter rescues MAE detection (<code>0.937</code>) at the cost of near-rank-1 channel collapse (<code>1.05</code>) and unstable small-batch probes. LeJEPA uniquely preserves &gt;2&times; higher rank (<code>2.34</code>) and flat stability across a 70&times; sweep of a single parameter <code>&lambda;</code>.
-      </div>
-      <div class="fig-wrap" onclick="openLightbox(this)">
-        <img src="assets/phase2_ssl_benchmark.png" alt="Phase 2 Head-to-Head SSL Benchmark" loading="lazy" />
-      </div>
-      <div class="fig-cap">
-        <span class="pl">A: Czysty vs 64 dystraktory · B: Wrażliwość 1D LeJEPA · C: Heatmapa 2D VICReg-TS · D: Stabilność na małych batchach B=16..128</span>
-        <span class="en">A: Clean vs 64 distractors · B: 1-knob LeJEPA sweep · C: 2D VICReg sensitivity grid · D: Small-batch edge regime</span>
-        <span class="pl">Kliknij wykres, aby powiększyć</span>
-        <span class="en">Click figure to zoom</span>
-      </div>
-    </section>
-
-    <!-- PHASE 3 -->
-    <section id="phase3" class="phase-card">
-      <div class="phase-head">
-        <div>
-          <span class="pill done">Phase 3 · Done</span>
-          <h2 class="pl">Prawdziwe dane przemysłowe — łożyska CWRU 12 kHz (40 plików, DE + FE)</h2>
-          <h2 class="en">Real Industrial Dataset — CWRU 12 kHz Bearings (40 Recordings, DE + FE)</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/04_bearing_vibration.py" target="_blank" rel="noopener">04_bearing_vibration.py &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Walidacja na 40 oficjalnych nagraniach wibracji łożysk Case Western Reserve University (2 akcelerometry <code>DE + FE</code>, <code>12 kHz</code>, okno <code>1024</code> próbki = <code>2.5</code> obrotu wału). Trening SSL wyłącznie na zdrowych łożyskach <code>0–2 HP</code>; obciążenie <code>3 HP</code> całkowicie wyłączone ze zbioru treningowego (zero nakładania okien).
-      </p>
-      <p class="phase-summary en">
-        Validated on all 40 official 12 kHz dual-accelerometer (<code>DE + FE</code>) CWRU recordings (<code>1024</code>-sample windows = 2.5 shaft revolutions). Pretrained strictly on healthy <code>0–2 HP</code> baselines with <code>3 HP</code> held out completely unseen and zero overlapping train/test windows.
-      </p>
-      <div class="metrics-strip">
-        <div class="metric-chip"><strong>Zero-Shot (Unseen 3 HP)</strong> <span>LeJEPA 1.0000 AUROC</span></div>
-        <div class="metric-chip"><strong>Unit-RMS Stress Test</strong> <span>LeJEPA 1.0000 vs RMS 0.430</span></div>
-        <div class="metric-chip"><strong>10-Class Chrono (Fleet SSL)</strong> <span>97.00% (5-shot: 83.1%)</span></div>
-        <div class="metric-chip"><strong>3 HP Transfer (5-shot)</strong> <span>LeJEPA 80.8% / 65.7% vs MAE 50.6%</span></div>
-      </div>
-      <div class="takeaway pl">
-        <strong>Uczciwy wniosek inżynierski:</strong> W detekcji anomalii (nawet po wyrównaniu amplitudy do identycznego RMS jak w zdrowym łożysku!) LeJEPA osiąga <strong>1.0000 AUROC</strong> i wyraźnie bije MAE w klasyfikacji few-shot (<code>+6</code> do <code>+30 pkt proc.</code>). Natomiast przy stacjonarnych obrotach CWRU (~1750 RPM) i rezonansach <code>2.5–4.5 kHz</code> klasyczne 256-pasmowe <code>Log-FFT</code> wciąż wygrywa klasyfikację 10 klas (<code>99.9%</code>).
-      </div>
-      <div class="takeaway en">
-        <strong>Honest engineering takeaway:</strong> LeJEPA achieves perfect <strong>1.0000 zero-shot AUROC</strong> even when faults are rescaled to healthy RMS (where RMS drops to <code>0.430</code>) and outperforms MAE by +6 to +30 pp in few-shot probing. For stationary-RPM 10-class fault sorting, however, a 256-bin <code>Log-FFT</code> spectrum still leads (<code>99.9%</code>).
-      </div>
-      <div class="fig-wrap" onclick="openLightbox(this)">
-        <img src="assets/phase3_cwru_bearing.png" alt="Phase 3 Real CWRU Bearing Results" loading="lazy" />
-      </div>
-      <div class="fig-cap">
-        <span class="pl">A: Zero-shot AUROC (w tym unit-RMS) · B: Few-shot na niewidzianym 3 HP · C: Macierz pomyłek 10 klas · D: Przestrzeń latentna PCA</span>
-        <span class="en">A: Zero-shot AUROC (incl. unit-RMS) · B: Cross-load few-shot on unseen 3 HP · C: 10-class confusion matrix · D: PCA latent geometry</span>
-        <span class="pl">Kliknij wykres, aby powiększyć</span>
-        <span class="en">Click figure to zoom</span>
-      </div>
-    </section>
-
-    <!-- PHASE 4 -->
-    <section id="phase4" class="phase-card">
-      <div class="phase-head">
-        <div>
-          <span class="pill done">Phase 4 · Done (Live Hardware)</span>
-          <h2 class="pl">Stanowisko live na biurku — ATxmega256A3BU Xplained (50 Hz USB CDC)</h2>
-          <h2 class="en">Live Hardware Desk Rig — ATxmega256A3BU Xplained (50 Hz USB CDC)</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/05_xmega_rig.py" target="_blank" rel="noopener">05_xmega_rig.py &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Prawdziwy mikrokontroler <strong>ATxmega256A3BU</strong> na biurku podpięty przez USB CDC (<code>COM8</code>, <code>50.00 Hz</code>) bez żadnych dodatkowych elementów: podświetlenie LCD (<code>PE4 PWM</code>) steruje czujnikiem światła (<code>PA0</code>), obok działa termistor <code>PA1</code> i 4 pływające piny ADC (<code>PA2..PA5</code>) zbierające realny szum z krzemu. Kompletny referencyjny firmware C w <code>firmware/xmega_daq/</code> kompiluje się bez ostrzeżeń pod Microchip XC8.
-      </p>
-      <p class="phase-summary en">
-        Real <strong>ATxmega256A3BU</strong> desk hardware streaming 6 live ADC channels at <code>50.00 Hz</code> over USB CDC (zero extra components): <code>PE4</code> LCD backlight PWM drives the onboard <code>PA0</code> light sensor alongside <code>PA1</code> NTC thermistor and 4 floating noisy silicon ADC pins (<code>PA2..PA5</code>), backed by XC8-verified C firmware in <code>firmware/xmega_daq/</code>.
-      </p>
-      <div class="metrics-strip">
-        <div class="metric-chip"><strong>Live Training</strong> <span>~10 s on RTX 4060 (40 s healthy stream)</span></div>
-        <div class="metric-chip"><strong>Online Latency</strong> <span>1.8–2.3 ms / frame (budget 20 ms @ 50 Hz)</span></div>
-        <div class="metric-chip"><strong>Silicon Discovery</strong> <span>PA0 R&sup2;=0.981 · 4 floating pins 0.000</span></div>
-        <div class="metric-chip"><strong>Live Faults AUROC</strong> <span>Brownout 0.931 · Stuck 0.976 · Drop 0.867</span></div>
-      </div>
-      <div class="takeaway pl">
-        <strong>Najważniejsza lekcja ze sprzętu:</strong> W trakcie testu samo światło dzienne w pokoju odpłynęło o 40 jednostek ADC, a PCB lekko się nagrzało — zwykłe progi i globalny z-score dawały 100% fałszywych alarmów. Przyczynowe centrowanie względem przeszłości okna wykasowało dryft tła i zbiło FPR do <strong>4.2%</strong>, zachowując <strong>AUROC 0.93–0.98</strong> na usterkach aktuatora (gdy próg na <code>PA0</code> spadł do <code>0.35</code>).
-      </div>
-      <div class="takeaway en">
-        <strong>Real-world hardware lesson:</strong> Natural room-daylight drift (-40 ADC counts) and slight PCB self-heating broke global z-score normalization (100% FPR). Causal past-context centering canceled slow ambient drift exactly, dropping FPR to <strong>4.2%</strong> while keeping <strong>0.93–0.98 AUROC</strong> on actuator faults (vs <code>0.35</code> for raw PA0 thresholds).
-      </div>
-      <div class="fig-wrap" onclick="openLightbox(this)">
-        <img src="assets/phase4_xmega_live.png" alt="Phase 4 Live ATxmega256A3BU Results" loading="lazy" />
-      </div>
-      <div class="fig-cap">
-        <span class="pl">A: Sygnał live PE4 PWM &rarr; PA0 · B: Odkrycie PA0 vs pływające piny · C: Przebieg live (zdrowy sweep + 3 usterki) · D: Krzywa ROC na sprzęcie</span>
-        <span class="en">A: Live PE4 PWM &rarr; PA0 loop · B: Real-silicon channel discovery · C: Continuous 32 s hardware timeline · D: Live ROC vs raw thresholds</span>
-        <span class="pl">Kliknij wykres, aby powiększyć</span>
-        <span class="en">Click figure to zoom</span>
-      </div>
-    </section>
-
-    <!-- PHASE 5 (UPCOMING SLOT FOR TIA PORTAL) -->
-    <section id="phase5" class="phase-card upcoming">
-      <div class="phase-head">
-        <div>
-          <span class="pill next pl">Faza 5 · Następny krok</span>
-          <span class="pill next en">Phase 5 · Coming Next</span>
-          <h2 class="pl">Mostek przemysłowy Siemens TIA Portal (Trace CSV + Live OPC UA / S7 / Modbus)</h2>
-          <h2 class="en">Siemens TIA Portal Industrial Bridge (Trace CSV + Live OPC UA / S7 / Modbus)</h2>
-        </div>
-        <a class="btn" href="https://github.com/takzen/lejepa-signals/blob/main/PLAN.md#phase-5-siemens-tia-portal-industrial-bridge" target="_blank" rel="noopener">PLAN.md &rarr;</a>
-      </div>
-      <p class="phase-summary pl">
-        Ostatni etap projektu: wpięcie wytrenowanego modelu PyTorch LeJEPA bezpośrednio w środowisko sterowników <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong>. Sekcja zostanie uzupełniona wynikami i wykresami po realizacji Fazy 5.
-      </p>
-      <p class="phase-summary en">
-        Final engineering milestone: plugging PyTorch LeJEPA directly into a <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> workflow. Live telemetry plots and metrics will be added here once Phase 5 is completed.
-      </p>
-      <div class="steps-row">
-        <div class="step-item">
-          <div class="step-num">Tier 1 · Offline</div>
-          <h3 class="pl">Parser TIA Portal Trace CSV</h3>
-          <h3 class="en">TIA Portal Trace CSV Ingestion</h3>
-          <p class="pl">Bezpośredni import szybkich nagrań 1–10 ms z pętli <code>PID_Compact</code>, napędów Sinamics i czujników analogowych.</p>
-          <p class="en">Direct ingestion of 1–10 ms TIA Trace exports from <code>PID_Compact</code>, Sinamics drives, and analog sensors.</p>
-        </div>
-        <div class="step-item">
-          <div class="step-num">Tier 2 · Live Closed-Loop</div>
-          <h3 class="pl">OPC UA / S7 / Modbus TCP</h3>
-          <h3 class="en">OPC UA / S7 / Modbus TCP</h3>
-          <p class="pl">Strumieniowanie <code>[Setpoint, PV, Output, LoadProxy]</code> w 10–50 Hz i zapis <code>JEPA_AnomalyScore (REAL)</code> oraz <code>JEPA_FaultFlag (BOOL)</code> z powrotem do bloku DB.</p>
-          <p class="en">Streaming <code>[Setpoint, PV, Output, LoadProxy]</code> at 10–50 Hz and writing <code>JEPA_AnomalyScore (REAL)</code> &amp; <code>JEPA_FaultFlag (BOOL)</code> back to a PLC Data Block.</p>
-        </div>
-        <div class="step-item">
-          <div class="step-num">Watch Table Faults</div>
-          <h3 class="pl">Testy usterek w locie</h3>
-          <h3 class="en">Live Watch-Table Fault Injection</h3>
-          <p class="pl">Zacinający się zawór (stiction), dryft offsetu czujnika i skok obciążenia podczas rampowania wartości zadanej.</p>
-          <p class="en">Valve stiction, sensor offset drift, and unmeasured load jumps during active setpoint ramping.</p>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer>
-    <div class="container footer-inner">
-      <div>
-        <strong>LeJEPA-Signals</strong> &middot; Pure PyTorch 2.11 (CUDA 12.8) &middot; NVIDIA RTX 4060 (8 GB) &middot; ATxmega256A3BU (XC8) &middot; MIT License
-      </div>
-      <div>
-        <a href="https://github.com/takzen/lejepa-signals" target="_blank" rel="noopener">Repository</a>
-        &middot;
-        <a href="https://github.com/takzen/mini-jepa-world-model" target="_blank" rel="noopener">Predecessor: mini-jepa-world-model</a>
-      </div>
+      <a class="gh-link" id="tGh" href="https://github.com/takzen/lejepa-signals" target="_blank" rel="noopener"></a>
     </div>
-  </footer>
+  </header>
 
-  <!-- Lightbox Modal -->
-  <div id="lightbox" class="lightbox" onclick="closeLightbox()">
-    <img id="lightbox-img" src="" alt="Expanded diagnostic figure" />
-  </div>
+  <div class="roadmap" id="roadmap"></div>
 
-  <script>
-    function setLang(lang) {
-      document.body.setAttribute('data-lang', lang);
-      document.documentElement.setAttribute('lang', lang);
-      document.getElementById('btn-pl').classList.toggle('active', lang === 'pl');
-      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-      try { localStorage.setItem('lejepa_lang', lang); } catch (_) {}
-    }
+  <!-- PHASE 0: SIGReg vs VICReg -->
+  <section class="card" id="phase-00">
+    <div class="card-head">
+      <h2 id="tP0Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/01_sigreg_from_scratch.py" target="_blank" rel="noopener">01_sigreg_from_scratch.py</a>
+    </div>
+    <p class="desc" id="tP0Desc"></p>
+    <div class="controls">
+      <button id="btnP0Anim"></button>
+      <label>
+        <span id="tP0StepLbl"></span>
+        <input id="p0Slider" type="range" min="0" max="7" step="1" value="7" />
+        <span id="p0StepVal" style="font-family:ui-monospace,monospace;color:#fafafa;min-width:34px;display:inline-block">1000</span>
+      </label>
+      <button id="btnP0Mode" class="sec"></button>
+      <span id="p0Pill" class="pill"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP0Cloud" width="460" height="320"></canvas>
+      <canvas id="cP0Scale" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button disabled id="navP0Prev"></button>
+      <button id="navP0Next"></button>
+    </div>
+  </section>
 
-    (function initLang() {
-      let saved = null;
-      try { saved = localStorage.getItem('lejepa_lang'); } catch (_) {}
-      if (saved === 'pl' || saved === 'en') {
-        setLang(saved);
-      } else {
-        const navLang = (navigator.language || 'en').toLowerCase();
-        setLang(navLang.startsWith('pl') ? 'pl' : 'en');
-      }
-    })();
+  <!-- PHASE 1: Multi-Sensor Plant + 32 Distractors -->
+  <section class="card hidden" id="phase-01">
+    <div class="card-head">
+      <h2 id="tP1Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/02_temporal_lejepa.py" target="_blank" rel="noopener">02_temporal_lejepa.py</a>
+    </div>
+    <p class="desc" id="tP1Desc"></p>
+    <div class="controls">
+      <button id="btnP1Play"></button>
+      <button id="btnP1Reset" class="sec"></button>
+      <select id="selP1Fault" aria-label="Fault scenario"></select>
+      <input id="p1Slider" type="range" min="0" max="188" step="1" value="120" style="flex:1;min-width:110px" />
+      <span id="p1Pill" class="pill"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP1Sig" width="460" height="320"></canvas>
+      <canvas id="cP1Surp" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button id="navP1Prev"></button>
+      <button id="navP1Next"></button>
+    </div>
+  </section>
 
-    function openLightbox(wrap) {
-      const img = wrap.querySelector('img');
-      if (!img) return;
-      document.getElementById('lightbox-img').src = img.src;
-      document.getElementById('lightbox').classList.add('open');
-    }
+  <!-- PHASE 2: Head-to-Head SSL Benchmark -->
+  <section class="card hidden" id="phase-02">
+    <div class="card-head">
+      <h2 id="tP2Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/03_benchmark_ssl.py" target="_blank" rel="noopener">03_benchmark_ssl.py</a>
+    </div>
+    <p class="desc" id="tP2Desc"></p>
+    <div class="controls">
+      <button id="btnP2S1" class="sec on"></button>
+      <button id="btnP2S2" class="sec"></button>
+      <button id="btnP2S3" class="sec"></button>
+      <span id="p2Pill" class="pill"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP2Left" width="460" height="320"></canvas>
+      <canvas id="cP2Right" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button id="navP2Prev"></button>
+      <button id="navP2Next"></button>
+    </div>
+  </section>
 
-    function closeLightbox() {
-      document.getElementById('lightbox').classList.remove('open');
-    }
+  <!-- PHASE 3: Real CWRU 12 kHz Bearings -->
+  <section class="card hidden" id="phase-03">
+    <div class="card-head">
+      <h2 id="tP3Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/04_bearing_vibration.py" target="_blank" rel="noopener">04_bearing_vibration.py</a>
+    </div>
+    <p class="desc" id="tP3Desc"></p>
+    <div class="controls">
+      <select id="selP3Class" aria-label="CWRU 3 HP Class"></select>
+      <button id="btnP3Amp" class="sec"></button>
+      <span id="p3Pill" class="pill"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP3Wave" width="460" height="320"></canvas>
+      <canvas id="cP3Few" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button id="navP3Prev"></button>
+      <button id="navP3Next"></button>
+    </div>
+  </section>
 
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeLightbox();
+  <!-- PHASE 4: Live ATxmega256A3BU Desk Rig -->
+  <section class="card hidden" id="phase-04">
+    <div class="card-head">
+      <h2 id="tP4Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/05_xmega_rig.py" target="_blank" rel="noopener">05_xmega_rig.py + main.c</a>
+    </div>
+    <p class="desc" id="tP4Desc"></p>
+    <div class="controls">
+      <button id="btnP4Play"></button>
+      <button id="btnP4Reset" class="sec"></button>
+      <button id="btnP4J1" class="sec"></button>
+      <button id="btnP4J2" class="sec"></button>
+      <button id="btnP4J3" class="sec"></button>
+      <input id="p4Slider" type="range" min="32" max="799" step="1" value="32" style="flex:1;min-width:90px" />
+      <span id="p4Pill" class="pill"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP4Board" width="460" height="320"></canvas>
+      <canvas id="cP4Trace" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button id="navP4Prev"></button>
+      <button id="navP4Next"></button>
+    </div>
+  </section>
+
+  <!-- PHASE 5: Siemens TIA Portal (Upcoming) -->
+  <section class="card hidden" id="phase-05">
+    <div class="card-head">
+      <h2 id="tP5Title"></h2>
+      <a class="tag" href="https://github.com/takzen/lejepa-signals/blob/main/PLAN.md#phase-5-siemens-tia-portal-industrial-bridge" target="_blank" rel="noopener">06_tia_portal_bridge.py (planned)</a>
+    </div>
+    <p class="desc" id="tP5Desc"></p>
+    <div class="controls">
+      <span class="pill" id="p5Pill" style="margin-left:0"></span>
+    </div>
+    <div class="grid-2">
+      <canvas id="cP5Arch" width="460" height="320"></canvas>
+      <canvas id="cP5Spec" width="460" height="320"></canvas>
+    </div>
+    <div class="lesson-nav">
+      <button id="navP5Prev"></button>
+      <button disabled id="navP5Next"></button>
+    </div>
+  </section>
+
+  <footer id="tFooter"></footer>
+</div>
+
+<script src="data_p0.js"></script>
+<script src="data_p1.js"></script>
+<script src="data_p2.js"></script>
+<script src="data_p3.js"></script>
+<script src="data_p4.js"></script>
+<script>
+const I18N = {
+  pl: {
+    sub: "Samonadzorowane LeJEPA + SIGReg od zera w PyTorch dla sygnałów fizycznych, łożysk CWRU, ATxmega i Siemens TIA Portal.",
+    gh: "Kod na GitHubie →",
+    prev: "← Poprzednia",
+    next: "Następna →",
+    play: "Start",
+    pause: "Pauza",
+    reset: "Od nowa",
+    steps: [
+      ["00. SIGReg", "Epps-Pulley vs VICReg", "#phase-00", false, true],
+      ["01. Napęd +32ch", "Dystraktory i usterki", "#phase-01", false, true],
+      ["02. Benchmark", "4 metody SSL (GPU)", "#phase-02", false, true],
+      ["03. CWRU 12kHz", "Łożyska (3 HP)", "#phase-03", false, true],
+      ["04. ATxmega", "Live 50Hz USB CDC", "#phase-04", true, true],
+      ["05. TIA Portal", "OPC UA / S7 / Trace", "#phase-05", true, false],
+    ],
+    p0Title: "Faza 0: Czysto-PyTorchowy SIGReg vs VICReg",
+    p0Desc: "Implementacja od zera losowych projekcji Craméra-Wolda i testu normalności Eppsa-Pulleya (<code>gradcheck = True</code>). Po lewej: mały MLP prostuje przesuniętą nieliniową krzywą (szare) w izotropowy rozkład <code>N(0, I)</code> pod <strong>SIGReg</strong> (bursztyn), gdy <strong>VICReg</strong> zostawia ją przesuniętą. Po prawej: skalowanie czasu/VRAM na RTX 4060 (<code>O(D)</code> vs <code>O(D²)</code>) i stabilność małych batchy <code>B &lt; D</code>.",
+    p0AnimStart: "Animuj MLP",
+    p0AnimStop: "Zatrzymaj",
+    p0StepLbl: "Krok:",
+    p0ModeScale: "Widok: Małe batche B<D",
+    p0ModeBatch: "Widok: Skalowanie D (GPU)",
+    p0CloudTitle: "Regularyzacja MLP 2D: SIGReg (bursztyn) vs VICReg (szary)",
+    p0ScaleTitle: "RTX 4060 (B=256): czas fwd+bwd [ms] vs wymiar D",
+    p0BatchTitle: "Błąd bazy na idealnym N(0,I) dla małych batchy (D=256)",
+
+    p1Title: "Faza 1: Czasowo-kanałowe LeJEPA na napędzie + 32 kanały szumu",
+    p1Desc: "Obiekt elektromechaniczno-termiczny (<code>5</code> kanałów fizycznych + <code>32</code> dystraktory EMI) uczony wyłącznie na zdrowych przebiegach (<code>0.95 L_pred + 0.05 L_SIGReg</code>, bez EMA i dekodera). Wybierz usterkę (start w <code>t = 8.0 s</code>): model sam wykrywa dokładnie <strong>5/5</strong> kanałów fizycznych i odrzuca <strong>32/32</strong> dystraktory (<code>R² = 0.0001</code>).",
+    p1Faults: {
+      healthy: "Zdrowy sweep (kontrola)",
+      bearing: "Zużycie łożyska (impulsy)",
+      drag: "Nagły opór mechaniczny",
+      drift: "Powolny dryft prądu",
+      drop: "Zaniki przewodów (glitche)",
+    },
+    p1TopSig: "Sygnały napędu (bursztyn=wibracje, białe=prąd, szare=dystraktor)",
+    p1BotSkill: "Nienadzorowany skill R²_pred: 5 fizycznych (bursztyn) vs 32 szumu",
+    p1SurpTitle: "Zaskoczenie LeJEPA (bursztyn) vs PCA-SPE (przerywane)",
+
+    p2Title: "Faza 2: Benchmark SSL 1:1 — LeJEPA vs VICReg vs EMA-JEPA vs MAE",
+    p2Desc: "34 pełne treningi na RTX 4060 na identycznym enkoderze i maskowaniu 2D. Przełączaj między 3 testami: czysty sygnał vs <strong>64 kanały szumu (92.8%)</strong>, wrażliwość 1 hiperparametru <code>λ</code> vs siatka 2D VICReg oraz reżim małych batchy <code>B = 16, 32, 128</code>.",
+    p2S1: "1. Czysty vs 64 szumu",
+    p2S2: "2. Wrażliwość λ vs VICReg",
+    p2S3: "3. Małe batche B=16..128",
+
+    p3Title: "Faza 3: Prawdziwe łożyska przemysłowe CWRU 12 kHz (niewidziane 3 HP)",
+    p3Desc: "40 oficjalnych nagrań z 2 akcelerometrów (<code>DE + FE</code>). Model uczony <strong>wyłącznie na zdrowych łożyskach 0–2 HP</strong>, testowany na niewidzianym obciążeniu <code>3 HP</code>. Włącz tryb <strong>Unit-RMS</strong> (usuwa informację o amplitudzie): zwykły próg RMS ślepnie (<code>AUROC = 0.43</code>), a <strong>LeJEPA utrzymuje 1.000</strong>.",
+    p3AmpRaw: "Tryb: Surowa amplituda",
+    p3AmpUnit: "Tryb: Unit-RMS (bez amplitudy)",
+    p3WaveTitle: "Prawdziwy przebieg CWRU 12 kHz (niewidziane 3 HP) — DE / FE",
+    p3FewTitle: "Transfer 0–2 HP → 3 HP (10 klas, zamrożony enkoder)",
+
+    p4Title: "Faza 4: Stanowisko live na biurku — ATxmega256A3BU (50 Hz USB CDC)",
+    p4Desc: "Prawdziwe nagranie <code>50 Hz</code> z płytki ATxmega na <code>COM8</code>: podświetlenie LCD (<code>PE4 PWM</code>) steruje czujnikiem światła <code>PA0</code> obok <code>PA1 NTC</code> i 4 pływających pinów ADC. Trening na RTX 4060 trwa ~10 s, inferencja <strong>~2 ms/ramkę</strong>. Przyczynowe centrowanie kontekstu usuwa dryft światła dziennego w pokoju.",
+    p4J1: "Brownout 45%",
+    p4J2: "Zacięty PWM",
+    p4J3: "Zaniki PWM",
+    p4BoardTitle: "Płytka ATxmega256A3BU + 6 realnych kanałów ADC",
+    p4TopTrace: "Komenda PE4 PWM (przerywana) vs realny czujnik PA0 (bursztyn)",
+    p4BotTrace: "Zaskoczenie LeJEPA (bursztyn) vs próg alarmu 2% FPR",
+
+    p5Title: "Faza 5: Mostek przemysłowy Siemens TIA Portal (w przygotowaniu)",
+    p5Desc: "Następny etap projektu: bezpośrednie podpięcie PyTorch LeJEPA do środowiska <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> — zarówno offline (parser <code>TIA Portal Trace CSV</code>), jak i w pętli live (<code>OPC UA / S7 / Modbus TCP</code>) z zapisem <code>JEPA_AnomalyScore</code> oraz <code>JEPA_FaultFlag</code> do bloku DB.",
+    p5Pill: "STATUS: GOTOWY SLOT POD FAZĘ 5 (TIA PORTAL)",
+    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · MIT License",
+  },
+  en: {
+    sub: "From-scratch PyTorch LeJEPA + SIGReg lab for multi-sensor plants, real CWRU bearings, live ATxmega256A3BU, and Siemens TIA Portal.",
+    gh: "Code on GitHub →",
+    prev: "← Previous",
+    next: "Next →",
+    play: "Play",
+    pause: "Pause",
+    reset: "Reset",
+    steps: [
+      ["00. SIGReg", "Epps-Pulley vs VICReg", "#phase-00", false, true],
+      ["01. Plant +32ch", "Distractors & Faults", "#phase-01", false, true],
+      ["02. Benchmark", "4 SSL Methods (GPU)", "#phase-02", false, true],
+      ["03. CWRU 12kHz", "Real Bearings (3 HP)", "#phase-03", false, true],
+      ["04. ATxmega", "Live 50Hz USB CDC", "#phase-04", true, true],
+      ["05. TIA Portal", "OPC UA / S7 / Trace", "#phase-05", true, false],
+    ],
+    p0Title: "Phase 0: Pure-PyTorch SIGReg vs VICReg",
+    p0Desc: "Cramér-Wold random slicing + Epps-Pulley characteristic-function quadrature (<code>gradcheck = True</code>). Left: a small MLP unfolds a shifted banana manifold (grey) into isotropic <code>N(0, I)</code> under <strong>SIGReg</strong> (amber), while <strong>VICReg</strong> leaves it shifted. Right: RTX 4060 <code>O(D)</code> vs <code>O(D²)</code> scaling and small-batch <code>B &lt; D</code> bias.",
+    p0AnimStart: "Animate MLP",
+    p0AnimStop: "Stop",
+    p0StepLbl: "Step:",
+    p0ModeScale: "View: Small-Batch B<D",
+    p0ModeBatch: "View: GPU Scaling vs D",
+    p0CloudTitle: "2D MLP Regularization: SIGReg (amber) vs VICReg (grey)",
+    p0ScaleTitle: "RTX 4060 (B=256): fwd+bwd latency [ms] vs dim D",
+    p0BatchTitle: "Null bias on true N(0,I) at small batches (D=256)",
+
+    p1Title: "Phase 1: Spatio-Temporal LeJEPA on Plant + 32 Distractors",
+    p1Desc: "Coupled electro-mechanical + thermal plant (<code>5</code> physical sensors + <code>32</code> EMI distractors) trained strictly on healthy runs (<code>0.95 L_pred + 0.05 L_SIGReg</code>, no EMA, no decoder). Pick a fault (onset <code>t = 8.0 s</code>): LeJEPA discovers <strong>5/5</strong> physical channels and rejects <strong>32/32</strong> distractors (<code>R² = 0.0001</code>).",
+    p1Faults: {
+      healthy: "Healthy regime shift (ctrl)",
+      bearing: "Bearing impulse wear",
+      drag: "Sudden mechanical drag",
+      drift: "Gradual current drift",
+      drop: "Intermittent wiring drop",
+    },
+    p1TopSig: "Plant sensors (amber=vib, white=current, grey=distractor)",
+    p1BotSkill: "Unsupervised R²_pred: 5 physical (amber) vs 32 distractors",
+    p1SurpTitle: "LeJEPA Latent Surprise (amber) vs PCA-SPE (dashed)",
+
+    p2Title: "Phase 2: Head-to-Head SSL Benchmark — LeJEPA vs VICReg vs EMA vs MAE",
+    p2Desc: "34 full trainings on RTX 4060 sharing the identical encoder, 2D masking, and step budget. Switch between Clean vs <strong>64 distractors (92.8% noise)</strong>, 1-knob <code>λ</code> vs 2D VICReg grid, and small-batch edge regime <code>B = 16, 32, 128</code>.",
+    p2S1: "1. Clean vs 64 Noise",
+    p2S2: "2. λ vs VICReg Grid",
+    p2S3: "3. Small Batch B=16..128",
+
+    p3Title: "Phase 3: Real CWRU 12 kHz Industrial Bearings (Unseen 3 HP)",
+    p3Desc: "40 official dual-accelerometer (<code>DE + FE</code>) recordings. Pretrained <strong>strictly on healthy 0–2 HP</strong>; <code>3 HP</code> held out completely unseen. Toggle <strong>Unit-RMS</strong> (strips amplitude): static RMS drops to <code>0.43</code> while <strong>LeJEPA holds 1.000 AUROC</strong>.",
+    p3AmpRaw: "Mode: Raw Amplitude",
+    p3AmpUnit: "Mode: Unit-RMS (amplitude stripped)",
+    p3WaveTitle: "Real CWRU 12 kHz Waveform (Unseen 3 HP) — DE / FE",
+    p3FewTitle: "Cross-Load 0–2 HP → 3 HP (10-Class Frozen Probe)",
+
+    p4Title: "Phase 4: Live ATxmega256A3BU Desk Rig (50 Hz USB CDC)",
+    p4Desc: "Real <code>50 Hz</code> recording from ATxmega on <code>COM8</code>: LCD backlight (<code>PE4 PWM</code>) excites the <code>PA0</code> light sensor alongside <code>PA1 NTC</code> and 4 noisy floating ADC pins. Trains in ~10 s on RTX 4060, runs at <strong>~2 ms/frame</strong>. Causal past-context centering eliminates room daylight drift.",
+    p4J1: "Brownout 45%",
+    p4J2: "Stuck PWM",
+    p4J3: "PWM Drops",
+    p4BoardTitle: "ATxmega256A3BU Board + 6 Real 12-bit ADC Channels",
+    p4TopTrace: "Commanded PE4 PWM (dashed) vs Real PA0 Light (amber)",
+    p4BotTrace: "Live LeJEPA Surprise (amber) vs 2% FPR Alarm Threshold",
+
+    p5Title: "Phase 5: Siemens TIA Portal Industrial Bridge (Next)",
+    p5Desc: "Upcoming final milestone: connecting PyTorch LeJEPA directly to <strong>Siemens S7-1200 / S7-1500 / PLCSIM Advanced</strong> via offline <code>TIA Portal Trace CSV</code> ingestion and live <code>OPC UA / S7 / Modbus TCP</code> streaming, writing <code>JEPA_AnomalyScore</code> and <code>JEPA_FaultFlag</code> back into a PLC Data Block.",
+    p5Pill: "STATUS: READY FOR PHASE 5 (SIEMENS TIA PORTAL)",
+    footer: "LeJEPA-Signals · PyTorch 2.11 (CUDA 12.8) · NVIDIA RTX 4060 · ATxmega256A3BU · MIT License",
+  },
+};
+
+const P0 = window.P0, P1 = window.P1, P2 = window.P2, P3 = window.P3, P4 = window.P4;
+const VALID_PHASES = ["phase-00", "phase-01", "phase-02", "phase-03", "phase-04", "phase-05"];
+let lang = (navigator.language || "pl").toLowerCase().startsWith("en") ? "en" : "pl";
+let activePhase = VALID_PHASES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "phase-00";
+
+function setupCanvas(id) {
+  const el = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const W = el.width, H = el.height;
+  el.width = Math.round(W * dpr);
+  el.height = Math.round(H * dpr);
+  const ctx = el.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.logicalW = W;
+  ctx.logicalH = H;
+  return ctx;
+}
+
+const cP0Cloud = setupCanvas("cP0Cloud"), cP0Scale = setupCanvas("cP0Scale");
+const cP1Sig = setupCanvas("cP1Sig"), cP1Surp = setupCanvas("cP1Surp");
+const cP2Left = setupCanvas("cP2Left"), cP2Right = setupCanvas("cP2Right");
+const cP3Wave = setupCanvas("cP3Wave"), cP3Few = setupCanvas("cP3Few");
+const cP4Board = setupCanvas("cP4Board"), cP4Trace = setupCanvas("cP4Trace");
+const cP5Arch = setupCanvas("cP5Arch"), cP5Spec = setupCanvas("cP5Spec");
+
+// Interactive state
+let p0Snap = 7, p0Anim = false, p0Tick = 0, p0Mode = "scale";
+let p1Fault = "bearing", p1Idx = 120, p1Play = true;
+let p2Suite = 1;
+let p3Class = "OR014", p3UnitRms = false;
+let p4Idx = 32, p4Play = true;
+
+function buildRoadmap() {
+  const rm = document.getElementById("roadmap");
+  rm.innerHTML = "";
+  I18N[lang].steps.forEach(([title, sub, href, isHw, isDone]) => {
+    const id = href.slice(1);
+    const a = document.createElement("a");
+    a.href = href;
+    a.className = "step" + (isDone ? " done" : "") + (isHw ? " hw" : "") + (id === activePhase ? " active" : "");
+    const badge = isHw ? `<span class="hw-badge">${id === "phase-05" ? "PLC" : "HW"}</span>` : "";
+    a.innerHTML = `<strong>${title}${badge}</strong>${sub}`;
+    a.onclick = (e) => { e.preventDefault(); selectPhase(id); };
+    rm.appendChild(a);
+  });
+}
+
+function selectPhase(id) {
+  if (!VALID_PHASES.includes(id)) id = "phase-00";
+  activePhase = id;
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  VALID_PHASES.forEach(pid => document.getElementById(pid).classList.toggle("hidden", pid !== id));
+  buildRoadmap();
+  renderAll();
+}
+
+function applyI18n() {
+  const t = I18N[lang];
+  document.documentElement.lang = lang;
+  document.getElementById("langPl").classList.toggle("active", lang === "pl");
+  document.getElementById("langEn").classList.toggle("active", lang === "en");
+  document.getElementById("tSub").textContent = t.sub;
+  document.getElementById("tGh").textContent = t.gh;
+  document.getElementById("tFooter").innerHTML = `${t.footer} · <a href="https://takzen.github.io/mini-jepa-world-model/" target="_blank" rel="noopener">mini-jepa-world-model</a>`;
+
+  // Titles & descriptions
+  for (let i = 0; i <= 5; i++) {
+    document.getElementById(`tP${i}Title`).textContent = t[`p${i}Title`];
+    document.getElementById(`tP${i}Desc`).innerHTML = t[`p${i}Desc`];
+    document.getElementById(`navP${i}Prev`).textContent = t.prev;
+    document.getElementById(`navP${i}Next`).textContent = t.next;
+  }
+
+  // Controls text
+  document.getElementById("btnP0Anim").textContent = p0Anim ? t.p0AnimStop : t.p0AnimStart;
+  document.getElementById("tP0StepLbl").textContent = t.p0StepLbl;
+  document.getElementById("btnP0Mode").textContent = p0Mode === "scale" ? t.p0ModeScale : t.p0ModeBatch;
+
+  document.getElementById("btnP1Play").textContent = p1Play ? t.pause : t.play;
+  document.getElementById("btnP1Reset").textContent = t.reset;
+  const sel1 = document.getElementById("selP1Fault");
+  sel1.innerHTML = "";
+  Object.entries(t.p1Faults).forEach(([k, label]) => {
+    const opt = document.createElement("option");
+    opt.value = k; opt.textContent = label;
+    if (k === p1Fault) opt.selected = true;
+    sel1.appendChild(opt);
+  });
+
+  document.getElementById("btnP2S1").textContent = t.p2S1;
+  document.getElementById("btnP2S2").textContent = t.p2S2;
+  document.getElementById("btnP2S3").textContent = t.p2S3;
+
+  const sel3 = document.getElementById("selP3Class");
+  if (sel3.options.length === 0 && P3) {
+    P3.classes.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c; opt.textContent = `3 HP: ${c}`;
+      if (c === p3Class) opt.selected = true;
+      sel3.appendChild(opt);
     });
-  </script>
+  }
+  document.getElementById("btnP3Amp").textContent = p3UnitRms ? t.p3AmpUnit : t.p3AmpRaw;
+  document.getElementById("btnP3Amp").classList.toggle("on", p3UnitRms);
+
+  document.getElementById("btnP4Play").textContent = p4Play ? t.pause : t.play;
+  document.getElementById("btnP4Reset").textContent = t.reset;
+  document.getElementById("btnP4J1").textContent = t.p4J1;
+  document.getElementById("btnP4J2").textContent = t.p4J2;
+  document.getElementById("btnP4J3").textContent = t.p4J3;
+  document.getElementById("p5Pill").textContent = t.p5Pill;
+
+  buildRoadmap();
+  renderAll();
+}
+
+// =========================================================================
+// PHASE 0 RENDERER (SIGReg vs VICReg)
+// =========================================================================
+function renderP0() {
+  if (!P0) return;
+  const t = I18N[lang];
+  const sSig = P0.sig_snaps[p0Snap], sVic = P0.vic_snaps[p0Snap];
+  document.getElementById("p0Slider").value = p0Snap;
+  document.getElementById("p0StepVal").textContent = sSig.step;
+  document.getElementById("p0Pill").textContent = `SIGReg ||μ||=${sSig.mean_err.toFixed(2)} | VICReg ||μ||=${sVic.mean_err.toFixed(2)}`;
+
+  // Left: 2D cloud unfolding
+  let ctx = cP0Cloud, W = ctx.logicalW, H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p0CloudTitle, 14, 22);
+
+  const cx = W * 0.44, cy = H * 0.56, scale = 27;
+  const toX = x => cx + x * scale, toY = y => cy - y * scale;
+
+  // Axes & 1σ / 2σ target circles
+  ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(W - 14, cy); ctx.moveTo(cx, 34); ctx.lineTo(cx, H - 14); ctx.stroke();
+  [1, 2].forEach((r, idx) => {
+    ctx.strokeStyle = "rgba(250,250,250,0.32)"; ctx.setLineDash(idx === 0 ? [4, 4] : [2, 4]);
+    ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Initial banana (faint)
+  ctx.fillStyle = "rgba(113,113,122,0.32)";
+  P0.init_pts.forEach(([x, y]) => { ctx.fillRect(toX(x) - 1.3, toY(y) - 1.3, 2.6, 2.6); });
+  // VICReg (muted grey-blue)
+  ctx.fillStyle = "rgba(161,161,170,0.52)";
+  sVic.pts.forEach(([x, y]) => {
+    const px = toX(x), py = toY(y);
+    if (px > 10 && px < W - 10 && py > 32 && py < H - 10) {
+      ctx.beginPath(); ctx.arc(px, py, 2.3, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  // SIGReg (amber)
+  ctx.fillStyle = "rgba(245,158,11,0.82)";
+  sSig.pts.forEach(([x, y]) => {
+    const px = toX(x), py = toY(y);
+    if (px > 10 && px < W - 10 && py > 32 && py < H - 10) {
+      ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Legend
+  ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillStyle = "#f59e0b"; ctx.fillText(`● SIGReg (cov_err ${sSig.cov_err.toFixed(2)})`, W - 14, 44);
+  ctx.fillStyle = "#a1a1aa"; ctx.fillText(`● VICReg (cov_err ${sVic.cov_err.toFixed(2)})`, W - 14, 60);
+  ctx.fillStyle = "#71717a"; ctx.fillText("■ Input banana", W - 14, 76);
+
+  // Right: Scaling vs D OR Small-Batch Null Bias
+  ctx = cP0Scale; W = ctx.logicalW; H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  const padL = 48, padR = 26, yTop = 40, yBot = H - 54, cw = W - padL - padR, ch = yBot - yTop;
+  ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1; ctx.strokeRect(padL, yTop, cw, ch);
+
+  if (p0Mode === "scale") {
+    ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(t.p0ScaleTitle, 14, 22);
+    const dims = P0.scaling_dims;
+    const maxY = 10.5;
+    [0, 5, 10].forEach(v => {
+      const y = yBot - (v / maxY) * ch;
+      ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+      ctx.fillText(`${v}ms`, padL - 6, y + 3);
+    });
+    dims.forEach((d, i) => {
+      const x = padL + (i / (dims.length - 1)) * cw;
+      ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
+      ctx.fillText(`D=${d}`, x, yBot + 16);
+    });
+    [
+      [P0.scaling_b256_ms.vicreg, "#a1a1aa", true, "VICReg O(D²) — 9.34 ms / 256 MB"],
+      [P0.scaling_b256_ms.sig1024, "#f59e0b", false, "SIGReg(1024) O(D) — 2.41 ms"],
+      [P0.scaling_b256_ms.sig256, "#22c55e", false, "SIGReg(256) O(D) — 1.76 ms / 12 MB"],
+    ].forEach(([arr, col, dashed, lbl], sIdx) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.setLineDash(dashed ? [5, 4] : []);
+      ctx.beginPath();
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yBot - (v / maxY) * ch;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yBot - (v / maxY) * ch;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = col;
+      ctx.fillText(lbl, padL + 10, yTop + 16 + sIdx * 16);
+    });
+  } else {
+    ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(t.p0BatchTitle, 14, 22);
+    const bs = P0.small_b, maxY = 22;
+    [0, 10, 20].forEach(v => {
+      const y = yBot - (v / maxY) * ch;
+      ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+      ctx.fillText(String(v), padL - 6, y + 3);
+    });
+    bs.forEach((b, i) => {
+      const x = padL + (i / (bs.length - 1)) * cw;
+      ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "center";
+      ctx.fillText(`B=${b}`, x, yBot + 16);
+    });
+    [
+      [P0.small_vic_null, "#a1a1aa", true, "VICReg N(0,I) null: 19.5 → 1.48 (13× bias!)"],
+      [P0.small_sig_null, "#f59e0b", false, "SIGReg N(0,I) null: flat 1.05 (exact H0)"],
+    ].forEach(([arr, col, dashed, lbl], sIdx) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.3; ctx.setLineDash(dashed ? [5, 4] : []);
+      ctx.beginPath();
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yBot - (v / maxY) * ch;
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yBot - (v / maxY) * ch;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "right"; ctx.fillStyle = col;
+      ctx.fillText(lbl, W - padR - 8, yTop + 18 + sIdx * 18);
+    });
+  }
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.fillRect(14, H - 30, W - 28, 22); ctx.strokeRect(14, H - 30, W - 28, 22);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("gradcheck: PASS (fp64) · Collapse ||g_SIG||=1.95 vs ||g_VIC||=0.00", W * 0.5, H - 15);
+}
+
+// =========================================================================
+// PHASE 1 RENDERER (Multi-sensor plant + 32 distractors)
+// =========================================================================
+function renderP1() {
+  if (!P1) return;
+  const t = I18N[lang], run = P1.runs[p1Fault], N = run.t.length;
+  if (p1Idx >= N) p1Idx = N - 1;
+  document.getElementById("p1Slider").max = N - 1;
+  document.getElementById("p1Slider").value = p1Idx;
+
+  const curT = run.t[p1Idx], curSurp = run.jepa[p1Idx], isAlarm = curSurp > P1.thresh;
+  const pill = document.getElementById("p1Pill");
+  pill.textContent = `t=${curT.toFixed(1)}s | Surp=${curSurp.toFixed(2)} | ${isAlarm ? "ALARM" : "OK"}`;
+  pill.className = "pill " + (isAlarm ? "alarm" : "ok");
+
+  // Left: Top = live waveforms, Bottom = 37-channel unsupervised skill bars
+  let ctx = cP1Sig, W = ctx.logicalW, H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  const padL = 38, padR = 14, cw = W - padL - padR;
+
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p1TopSig, 14, 20);
+  const y1T = 28, y1B = 148, ch1 = y1B - y1T;
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y1T, cw, ch1);
+  // Onset line at 8.0s
+  const onsetX = padL + ((P1.onset_t - run.t[0]) / (run.t[N - 1] - run.t[0])) * cw;
+  if (p1Fault !== "healthy") {
+    ctx.strokeStyle = "rgba(239,68,68,0.45)"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(onsetX, y1T); ctx.lineTo(onsetX, y1B); ctx.stroke(); ctx.setLineDash([]);
+  }
+  [[run.noise, "rgba(113,113,122,0.45)", 1.0], [run.curr, "#d4d4d8", 1.5], [run.vib, "#f59e0b", 1.8]].forEach(([arr, col, lw]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    for (let i = 0; i <= p1Idx; i++) {
+      const x = padL + (i / (N - 1)) * cw;
+      const y = y1B - ((Math.max(-3.5, Math.min(4.5, arr[i])) + 3.5) / 8.0) * ch1;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+
+  // Bottom: 37-channel unsupervised skill bars
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p1BotSkill, 14, 174);
+  const y2T = 184, y2B = 288, ch2 = y2B - y2T;
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y2T, cw, ch2);
+  const barW = cw / P1.skills.length;
+  P1.skills.forEach((sk, i) => {
+    const bh = Math.max(2, sk * ch2);
+    ctx.fillStyle = i < 5 ? "#f59e0b" : "#3f3f46";
+    ctx.fillRect(padL + i * barW + 1, y2B - bh, Math.max(2, barW - 2), bh);
+  });
+  ctx.strokeStyle = "rgba(250,250,250,0.4)"; ctx.setLineDash([3, 3]);
+  const flY = y2B - 0.15 * ch2;
+  ctx.beginPath(); ctx.moveTo(padL, flY); ctx.lineTo(W - padR, flY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "left";
+  ctx.fillText("ω  i  u  v  T", padL + 2, y2B + 14);
+  ctx.textAlign = "center";
+  ctx.fillText("32 Distractor Channels (R² ≈ 0.000)", padL + cw * 0.56, y2B + 14);
+
+  // Right: Scrolling Surprise vs PCA-SPE + Verified summary bar
+  ctx = cP1Surp; W = ctx.logicalW; H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p1SurpTitle, 14, 22);
+
+  const yt = 34, yb = 236, chs = yb - yt, maxS = 14.0;
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, yt, cw, chs);
+  if (p1Fault !== "healthy") {
+    ctx.fillStyle = "rgba(239,68,68,0.06)"; ctx.fillRect(onsetX, yt, W - padR - onsetX, chs);
+    ctx.strokeStyle = "rgba(239,68,68,0.5)"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(onsetX, yt); ctx.lineTo(onsetX, yb); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // Threshold line
+  const thY = yb - (P1.thresh / maxS) * chs;
+  ctx.strokeStyle = "#fafafa"; ctx.lineWidth = 1.1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, thY); ctx.lineTo(W - padR, thY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText("14", padL - 5, yt + 9); ctx.fillText(P1.thresh.toFixed(1), padL - 5, thY + 3); ctx.fillText("0", padL - 5, yb);
+
+  // PCA-SPE scaled to same baseline for visual comparison
+  const pcaBase = run.pca.slice(0, 40).reduce((a, b) => a + b, 0) / 40;
+  ctx.strokeStyle = "#71717a"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.beginPath();
+  for (let i = 0; i <= p1Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw;
+    const v = Math.max(0, Math.min(maxS, (run.pca[i] - pcaBase) * 3.5 + 0.6));
+    const y = yb - (v / maxS) * chs;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // LeJEPA Surprise
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.2; ctx.beginPath();
+  for (let i = 0; i <= p1Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw;
+    const y = yb - (Math.min(maxS, run.jepa[i]) / maxS) * chs;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Bottom verified scorecard
+  const v = P1.verified_auroc, pr = P1.verified_probes;
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.fillRect(14, 250, W - 28, 56); ctx.strokeRect(14, 250, W - 28, 56);
+  ctx.font = "600 10.8px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillText(`AUROC Overall: LeJEPA ${v.overall.toFixed(3)}  |  PCA-SPE ${v.pca.toFixed(3)}  |  Raw-Z ${v.raw.toFixed(3)}`, W * 0.5, 271);
+  ctx.fillStyle = "#a1a1aa";
+  ctx.fillText(`Frozen Probes R²: Load ${pr.Load} · Power ${pr.Power} · Temp ${pr.Temp} · Wear ${pr.Wear}`, W * 0.5, 293);
+}
+
+// =========================================================================
+// PHASE 2 RENDERER (Head-to-Head SSL Benchmark)
+// =========================================================================
+function renderP2() {
+  if (!P2) return;
+  [1, 2, 3].forEach(s => document.getElementById(`btnP2S${s}`).classList.toggle("on", p2Suite === s));
+  const pill = document.getElementById("p2Pill");
+  let L = cP2Left, R = cP2Right, W = L.logicalW, H = L.logicalH;
+  [L, R].forEach(c => { c.clearRect(0, 0, W, H); c.fillStyle = "#16161a"; c.fillRect(0, 0, W, H); });
+
+  if (p2Suite === 1) {
+    pill.textContent = "Clean(5ch) → Noise(69ch): LeJEPA 0.912 → 0.919";
+    const methods = ["LeJEPA", "VICReg-TS", "EMA-JEPA", "MAE"];
+    const get = (tag, m, f) => P2.s1.find(r => r.tag === tag && r.m === m)[f];
+
+    // Left: Fault AUROC Clean vs 64 Distractors + Raw Global MAE callout
+    L.fillStyle = "#e4e4e7"; L.font = "600 12px Inter, system-ui, sans-serif"; L.textAlign = "left";
+    L.fillText("Fault AUROC: Clean (5ch) vs 64 Distractors (69ch)", 14, 22);
+    const padL = 42, padR = 14, yT = 40, yB = 250, cw = W - padL - padR, ch = yB - yT;
+    L.strokeStyle = "#27272a"; L.strokeRect(padL, yT, cw, ch);
+    [0.5, 0.75, 1.0].forEach(v => {
+      const y = yB - ((v - 0.5) / 0.5) * ch;
+      L.strokeStyle = "#222228"; L.beginPath(); L.moveTo(padL, y); L.lineTo(W - padR, y); L.stroke();
+      L.fillStyle = "#a1a1aa"; L.font = "10px ui-monospace, monospace"; L.textAlign = "right";
+      L.fillText(v.toFixed(2), padL - 5, y + 3);
+    });
+    const gw = cw / methods.length;
+    methods.forEach((m, i) => {
+      const x0 = padL + i * gw + 14, bw = 28;
+      const vC = get("Clean(5)", m, "auc"), vN = get("Noise(69)", m, "auc");
+      const hC = ((vC - 0.5) / 0.5) * ch, hN = ((vN - 0.5) / 0.5) * ch;
+      L.fillStyle = m === "LeJEPA" ? "rgba(245,158,11,0.45)" : "#3f3f46";
+      L.fillRect(x0, yB - hC, bw, hC);
+      L.fillStyle = m === "LeJEPA" ? "#f59e0b" : "#a1a1aa";
+      L.fillRect(x0 + bw + 4, yB - hN, bw, hN);
+      L.fillStyle = m === "LeJEPA" ? "#f59e0b" : "#d4d4d8";
+      L.font = "600 10px ui-monospace, monospace"; L.textAlign = "center";
+      L.fillText(m, x0 + bw + 2, yB + 15);
+      L.fillStyle = "#fafafa"; L.fillText(vN.toFixed(2), x0 + bw + 4 + bw / 2, yB - hN - 5);
+    });
+    L.fillStyle = "#111114"; L.strokeStyle = "#27272a"; L.fillRect(14, H - 36, W - 28, 24); L.strokeRect(14, H - 36, W - 28, 24);
+    L.fillStyle = "#a1a1aa"; L.font = "600 10.5px ui-monospace, monospace"; L.textAlign = "center";
+    L.fillText(`Raw uncalibrated MAE (69ch MSE) drops to AUROC ${P2.raw_mae_69_auc.toFixed(3)}`, W * 0.5, H - 20);
+
+    // Right: Effective Rank / Ch (anti-collapse proof!)
+    R.fillStyle = "#e4e4e7"; R.font = "600 12px Inter, system-ui, sans-serif"; R.textAlign = "left";
+    R.fillText("Per-Channel Effective Rank (69ch, max = 4.0)", 14, 22);
+    R.strokeStyle = "#27272a"; R.strokeRect(padL, yT, cw, ch);
+    [1, 2, 3, 4].forEach(v => {
+      const y = yB - (v / 4.0) * ch;
+      R.strokeStyle = "#222228"; R.beginPath(); R.moveTo(padL, y); R.lineTo(W - padR, y); R.stroke();
+      R.fillStyle = "#a1a1aa"; R.font = "10px ui-monospace, monospace"; R.textAlign = "right";
+      R.fillText(v.toFixed(1), padL - 5, y + 3);
+    });
+    methods.forEach((m, i) => {
+      const x0 = padL + i * gw + 24, bw = 42;
+      const rk = get("Noise(69)", m, "rk"), bh = (rk / 4.0) * ch;
+      R.fillStyle = m === "LeJEPA" ? "#f59e0b" : "#52525b";
+      R.fillRect(x0, yB - bh, bw, bh);
+      R.fillStyle = m === "LeJEPA" ? "#f59e0b" : "#d4d4d8";
+      R.font = "600 10.5px ui-monospace, monospace"; R.textAlign = "center";
+      R.fillText(m, x0 + bw / 2, yB + 15);
+      R.fillStyle = "#fafafa"; R.fillText(rk.toFixed(2), x0 + bw / 2, yB - bh - 6);
+    });
+    R.fillStyle = "rgba(245,158,11,0.10)"; R.strokeStyle = "#f59e0b"; R.fillRect(14, H - 36, W - 28, 24); R.strokeRect(14, H - 36, W - 28, 24);
+    R.fillStyle = "#f59e0b"; R.font = "600 10.5px ui-monospace, monospace"; R.textAlign = "center";
+    R.fillText("LeJEPA keeps >2× richer rank (2.34 vs 1.01–1.13 collapse)", W * 0.5, H - 20);
+  } else if (p2Suite === 2) {
+    pill.textContent = "LeJEPA 1 knob (70× range) vs VICReg 2D grid";
+    // Left: LeJEPA 1D lambda sweep
+    L.fillStyle = "#e4e4e7"; L.font = "600 12px Inter, system-ui, sans-serif"; L.textAlign = "left";
+    L.fillText("LeJEPA 1-Knob Sensitivity (λ = 0.005 .. 0.35)", 14, 22);
+    const padL = 42, padR = 28, yT = 40, yB = 264, cw = W - padL - padR, ch = yB - yT;
+    L.strokeStyle = "#27272a"; L.strokeRect(padL, yT, cw, ch);
+    [0.2, 0.5, 0.8, 1.0].forEach(v => {
+      const y = yB - v * ch;
+      L.strokeStyle = "#222228"; L.beginPath(); L.moveTo(padL, y); L.lineTo(W - padR, y); L.stroke();
+      L.fillStyle = "#a1a1aa"; L.font = "10px ui-monospace, monospace"; L.textAlign = "right";
+      L.fillText(v.toFixed(1), padL - 5, y + 3);
+    });
+    const js = P2.s2_jepa;
+    js.forEach((r, i) => {
+      const x = padL + (i / (js.length - 1)) * cw;
+      L.fillStyle = "#a1a1aa"; L.font = "10px ui-monospace, monospace"; L.textAlign = "center";
+      L.fillText(r.tag.replace("lam=", "λ="), x, yB + 16);
+    });
+    [
+      [js.map(r => r.auc), "#f59e0b", false, "— Fault AUROC (flat 0.85–0.88)"],
+      [js.map(r => r.r2_phys), "#fafafa", true, "-- Healthy Physics R² (0.90–0.94)"],
+      [js.map(r => r.rk / 4.0), "#22c55e", false, "— EffRank / 4"],
+    ].forEach(([arr, col, dashed, lbl], idx) => {
+      L.strokeStyle = col; L.lineWidth = 2.2; L.setLineDash(dashed ? [4, 4] : []); L.beginPath();
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yB - Math.max(0, Math.min(1, v)) * ch;
+        i === 0 ? L.moveTo(x, y) : L.lineTo(x, y);
+      });
+      L.stroke(); L.setLineDash([]);
+      arr.forEach((v, i) => {
+        const x = padL + (i / (arr.length - 1)) * cw, y = yB - Math.max(0, Math.min(1, v)) * ch;
+        L.fillStyle = col; L.beginPath(); L.arc(x, y, 3, 0, Math.PI * 2); L.fill();
+      });
+      L.fillStyle = col; L.font = "600 10px ui-monospace, monospace"; L.textAlign = "left";
+      L.fillText(lbl, padL + 8, yB - 48 + idx * 15);
+    });
+
+    // Right: VICReg 2D 3x3 heatmap
+    R.fillStyle = "#e4e4e7"; R.font = "600 12px Inter, system-ui, sans-serif"; R.textAlign = "left";
+    R.fillText("VICReg-TS 2D Grid (var_w × cov_w): AUROC / Rank", 14, 22);
+    const vws = ["0.05", "1", "10"], cws = ["0.01", "0.5", "5"];
+    const gx = 68, gy = 48, gW = W - 86, gH = 216, cellW = gW / 3, cellH = gH / 3;
+    vws.forEach((vw, i) => {
+      R.fillStyle = "#a1a1aa"; R.font = "600 10.5px ui-monospace, monospace"; R.textAlign = "right";
+      R.fillText(`v=${vw}`, gx - 8, gy + i * cellH + cellH / 2 + 4);
+      cws.forEach((cwVal, j) => {
+        if (i === 0) {
+          R.textAlign = "center"; R.fillStyle = "#a1a1aa";
+          R.fillText(`cov=${cwVal}`, gx + j * cellW + cellW / 2, gy + gH + 18);
+        }
+        const row = P2.s2_vic.find(r => r.tag === `v=${vw},c=${cwVal}`);
+        const norm = Math.max(0, Math.min(1, (row.auc - 0.72) / 0.18));
+        R.fillStyle = `rgba(245, 158, 11, ${(0.08 + 0.42 * norm).toFixed(2)})`;
+        R.strokeStyle = "#27272a"; R.lineWidth = 1;
+        R.fillRect(gx + j * cellW + 2, gy + i * cellH + 2, cellW - 4, cellH - 4);
+        R.strokeRect(gx + j * cellW + 2, gy + i * cellH + 2, cellW - 4, cellH - 4);
+        R.textAlign = "center";
+        R.fillStyle = "#fafafa"; R.font = "700 11.5px ui-monospace, monospace";
+        R.fillText(`AUC ${row.auc.toFixed(3)}`, gx + j * cellW + cellW / 2, gy + i * cellH + 28);
+        R.fillStyle = "#d4d4d8"; R.font = "10px ui-monospace, monospace";
+        R.fillText(`Rk ${row.rk.toFixed(2)} · Act ${row.act_p}/5`, gx + j * cellW + cellW / 2, gy + i * cellH + 46);
+      });
+    });
+    R.fillStyle = "#a1a1aa"; R.font = "10.5px ui-monospace, monospace"; R.textAlign = "center";
+    R.fillText("Small var_w misses 2/5 sensors; low cov_w collapses to Rank 1.0", W * 0.5, H - 14);
+  } else {
+    pill.textContent = "Small Batch B=16/32: LeJEPA beats VICReg & EMA";
+    const bs = [16, 32, 128];
+    const methods = [
+      ["LeJEPA", "#f59e0b", false],
+      ["VICReg-TS", "#d4d4d8", false],
+      ["EMA-JEPA", "#71717a", true],
+      ["MAE", "#22c55e", true],
+    ];
+    function drawSB(ctx, title, field, yMin, yMax) {
+      ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(title, 14, 22);
+      const padL = 44, padR = 28, yT = 40, yB = 262, cw = W - padL - padR, ch = yB - yT;
+      ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, yT, cw, ch);
+      [yMin, (yMin + yMax) / 2, yMax].forEach(v => {
+        const y = yB - ((v - yMin) / (yMax - yMin)) * ch;
+        ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+        ctx.fillText(v.toFixed(2), padL - 5, y + 3);
+      });
+      bs.forEach((b, i) => {
+        const x = padL + (i / (bs.length - 1)) * cw;
+        ctx.fillStyle = "#a1a1aa"; ctx.font = "10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+        ctx.fillText(`B = ${b}`, x, yB + 17);
+      });
+      methods.forEach(([m, col, dashed], idx) => {
+        const vals = bs.map(b => P2.s3.find(r => r.m === m && r.b === b)[field]);
+        ctx.strokeStyle = col; ctx.lineWidth = m === "LeJEPA" ? 2.6 : 1.8; ctx.setLineDash(dashed ? [4, 4] : []);
+        ctx.beginPath();
+        vals.forEach((v, i) => {
+          const x = padL + (i / (bs.length - 1)) * cw;
+          const y = yB - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * ch;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+        vals.forEach((v, i) => {
+          const x = padL + (i / (bs.length - 1)) * cw;
+          const y = yB - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * ch;
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3.3, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = col; ctx.font = "600 10px ui-monospace, monospace"; ctx.textAlign = "left";
+        ctx.fillText(m, padL + 8 + idx * 96, H - 14);
+      });
+    }
+    drawSB(L, "Zero-Shot Fault AUROC vs Batch Size (32 distractors)", "auc", 0.70, 0.95);
+    drawSB(R, "Frozen Probe Mean R² vs Batch Size (MAE unstable at B=16)", "r2", -0.20, 1.00);
+  }
+}
+
+// =========================================================================
+// PHASE 3 RENDERER (Real CWRU 12 kHz Bearings, Unseen 3 HP)
+// =========================================================================
+function renderP3() {
+  if (!P3) return;
+  const t = I18N[lang], w = P3.waves[p3Class], isFault = p3Class !== "Normal";
+  const pill = document.getElementById("p3Pill");
+  const modeKey = p3UnitRms ? "amp_matched" : "unseen_3hp";
+  const aucJ = P3.anomaly[modeKey].LeJEPA, aucR = P3.anomaly[modeKey].RMS;
+  pill.textContent = `3 HP ${p3Class} | RMS=${w.rms.toFixed(3)}g | LeJEPA:${aucJ.toFixed(3)} vs RMS:${aucR.toFixed(3)}`;
+  pill.className = "pill " + (isFault ? "alarm" : "ok");
+
+  // Left: Real 12 kHz CWRU DE & FE waveform + Zero-Shot AUROC comparison strip
+  let ctx = cP3Wave, W = ctx.logicalW, H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(`${t.p3WaveTitle} (${p3Class})`, 14, 22);
+
+  const padL = 42, padR = 14, yT = 34, yB = 188, cw = W - padL - padR, ch = yB - yT;
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, yT, cw, ch);
+  ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(padL, (yT + yB) / 2); ctx.lineTo(W - padR, (yT + yB) / 2); ctx.stroke();
+
+  const scaleDe = p3UnitRms ? Math.max(w.rms * 3.5, 1e-4) : 1.6;
+  const scaleFe = p3UnitRms ? Math.max(Math.sqrt(w.fe.reduce((a, b) => a + b * b, 0) / w.fe.length) * 3.5, 1e-4) : 1.6;
+
+  [[w.fe, scaleFe, "#71717a", 1.2], [w.de, scaleDe, "#f59e0b", 1.7]].forEach(([arr, sc, col, lw]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = padL + (i / (arr.length - 1)) * cw;
+      const y = (yT + yB) / 2 - Math.max(-1, Math.min(1, v / sc)) * (ch * 0.45);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText(p3UnitRms ? "+3.5σ" : "+1.6g", padL - 4, yT + 10);
+  ctx.fillText(p3UnitRms ? "-3.5σ" : "-1.6g", padL - 4, yB - 2);
+  ctx.textAlign = "left"; ctx.fillStyle = "#f59e0b"; ctx.fillText(`DE (kurt=${w.kurt.toFixed(1)})`, padL + 8, yT + 14);
+  ctx.fillStyle = "#a1a1aa"; ctx.fillText("FE (grey)", padL + 128, yT + 14);
+
+  // Bottom horizontal AUROC bars for selected mode (Unseen 3 HP vs Unit-RMS)
+  const dets = [
+    ["LeJEPA (healthy SSL)", P3.anomaly[modeKey].LeJEPA, "#f59e0b"],
+    ["MAE (healthy SSL)", P3.anomaly[modeKey].MAE, "#a1a1aa"],
+    ["RMS Threshold", P3.anomaly[modeKey].RMS, p3UnitRms ? "#ef4444" : "#71717a"],
+    ["Kurtosis", P3.anomaly[modeKey].Kurtosis, "#52525b"],
+  ];
+  dets.forEach(([lbl, val, col], i) => {
+    const ry = 208 + i * 26;
+    ctx.fillStyle = "#d4d4d8"; ctx.font = "10.5px ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText(lbl, 14, ry + 11);
+    const bx = 166, bw = W - bx - 58;
+    ctx.fillStyle = "#222228"; ctx.fillRect(bx, ry + 2, bw, 12);
+    ctx.fillStyle = col; ctx.fillRect(bx, ry + 2, bw * val, 12);
+    ctx.fillStyle = col; ctx.textAlign = "right";
+    ctx.fillText(val.toFixed(4), W - 14, ry + 11);
+  });
+
+  // Right: Cross-load Few-Shot (0-2 HP -> Unseen 3 HP)
+  ctx = cP3Few; W = ctx.logicalW; H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p3FewTitle, 14, 22);
+
+  const padLF = 42, padRF = 24, cwF = W - padLF - padRF;
+  const yF1 = 38, yF2 = 250, chF = yF2 - yF1, shots = ["5-shot", "10-shot", "25-shot", "Full"];
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padLF, yF1, cwF, chF);
+  [50, 75, 100].forEach(v => {
+    const y = yF2 - ((v - 45) / 57) * chF;
+    ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(padLF, y); ctx.lineTo(W - padRF, y); ctx.stroke();
+    ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+    ctx.fillText(`${v}%`, padLF - 5, y + 3);
+  });
+  shots.forEach((s, i) => {
+    const x = padLF + (i / (shots.length - 1)) * cwF;
+    ctx.fillStyle = "#a1a1aa"; ctx.font = "10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(s, x, yF2 + 16);
+  });
+
+  const series = [
+    ["Raw Log-FFT", "#22c55e", true, "Log-FFT (99.9%)"],
+    ["LeJEPA (Fleet SSL)", "#f59e0b", false, "LeJEPA Fleet SSL (80.8%→83.2%)"],
+    ["LeJEPA (Healthy)", "#fbbf24", true, "LeJEPA Healthy (65.7%→82.3%)"],
+    ["MAE (Healthy)", "#a1a1aa", true, "MAE Healthy (50.6%→79.2%)"],
+    ["Untrained Enc", "#52525b", true, "Untrained Enc (52.9%→67.8%)"],
+  ];
+  series.forEach(([key, col, dashed, lbl], sIdx) => {
+    const d = P3.fewshot_3hp[key];
+    const vals = shots.map(s => 100 * d[s].mean);
+    ctx.strokeStyle = col; ctx.lineWidth = key.startsWith("LeJEPA (F") ? 2.6 : 1.7; ctx.setLineDash(dashed ? [4, 4] : []);
+    ctx.beginPath();
+    vals.forEach((v, i) => {
+      const x = padLF + (i / (shots.length - 1)) * cwF;
+      const y = yF2 - ((v - 45) / 57) * chF;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    vals.forEach((v, i) => {
+      const x = padLF + (i / (shots.length - 1)) * cwF, y = yF2 - ((v - 45) / 57) * chF;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = col; ctx.font = "600 9.8px ui-monospace, monospace"; ctx.textAlign = "right";
+    ctx.fillText(lbl, W - padRF - 6, yF2 - 8 - (4 - sIdx) * 14);
+  });
+
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.fillRect(14, H - 36, W - 28, 24); ctx.strokeRect(14, H - 36, W - 28, 24);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.2px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`ChRank: LeJEPA ${P3.rank.LeJEPA_healthy.toFixed(1)}/16 vs MAE ${P3.rank.MAE_healthy.toFixed(1)}/16 · Chrono Full: 97.0%`, W * 0.5, H - 20);
+}
+
+// =========================================================================
+// PHASE 4 RENDERER (Live ATxmega256A3BU Desk Rig)
+// =========================================================================
+function drawXmegaBoard(ctx, x0, y0, bw, bh, pwmHw, pa0Val, isAlarm) {
+  const frac = Math.max(0, Math.min(1, pwmHw / 255));
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = isAlarm ? "#ef4444" : "#3f3f46"; ctx.lineWidth = 1.6;
+  ctx.fillRect(x0, y0, bw, bh); ctx.strokeRect(x0, y0, bw, bh);
+
+  // USB plug
+  ctx.fillStyle = "#52525b"; ctx.fillRect(x0 + bw * 0.42, y0 - 6, bw * 0.16, 12);
+
+  // MCU chip
+  ctx.fillStyle = "#1c1c21"; ctx.strokeStyle = "#52525b"; ctx.lineWidth = 1.2;
+  ctx.fillRect(x0 + 16, y0 + 50, 48, 46); ctx.strokeRect(x0 + 16, y0 + 50, 48, 46);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "600 9px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("XMEGA", x0 + 40, y0 + 71); ctx.fillText("256A3BU", x0 + 40, y0 + 83);
+
+  // LCD Backlight PE4
+  const lx = x0 + 76, ly = y0 + 36, lw = bw - 90, lh = 62;
+  ctx.fillStyle = `rgba(245, 158, 11, ${(0.08 + 0.78 * frac).toFixed(2)})`;
+  ctx.fillRect(lx, ly, lw, lh);
+  ctx.strokeStyle = frac > 0.1 ? "#f59e0b" : "#3f3f46"; ctx.lineWidth = 1.5;
+  ctx.strokeRect(lx, ly, lw, lh);
+  ctx.fillStyle = frac > 0.45 ? "#09090b" : "#fafafa";
+  ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`HW PWM: ${String(pwmHw).padStart(3, " ")}`, lx + lw * 0.5, ly + 27);
+  ctx.font = "10px ui-monospace, monospace";
+  ctx.fillText(`PE4 = ${Math.round(frac * 100)}%`, lx + lw * 0.5, ly + 44);
+
+  // Optical rays
+  const sx = x0 + bw * 0.52, sy = y0 + bh - 24;
+  ctx.strokeStyle = `rgba(245, 158, 11, ${(0.15 + 0.75 * frac).toFixed(2)})`;
+  ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
+  [-15, 0, 15].forEach(dx => {
+    ctx.beginPath(); ctx.moveTo(lx + lw * 0.4 + dx, ly + lh); ctx.lineTo(sx + dx * 0.3, sy - 10); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // PA0 light sensor
+  ctx.fillStyle = "#1c170b"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4;
+  ctx.fillRect(sx - 44, sy - 10, 88, 22); ctx.strokeRect(sx - 44, sy - 10, 88, 22);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10px ui-monospace, monospace";
+  ctx.fillText(`PA0: ${Math.round(pa0Val)}`, sx, sy + 5);
+}
+
+function renderP4() {
+  if (!P4) return;
+  const t = I18N[lang], N = P4.u_cmd.length;
+  const uCmd = P4.u_cmd[p4Idx], uHw = P4.u_hw[p4Idx], adc = P4.adc[p4Idx], surp = P4.surp[p4Idx];
+  const isAlarm = surp > P4.thresh;
+  document.getElementById("p4Slider").max = N - 1;
+  document.getElementById("p4Slider").value = p4Idx;
+
+  const segName = p4Idx < 200 ? "Healthy" : (p4Idx < 400 ? "Brownout" : (p4Idx < 600 ? "Stuck" : "Drop"));
+  const pill = document.getElementById("p4Pill");
+  pill.textContent = `t=${(p4Idx * P4.dt).toFixed(1)}s | ${segName} | Surp=${surp.toFixed(2)} ${isAlarm ? "ALARM" : "OK"}`;
+  pill.className = "pill " + (isAlarm ? "alarm" : "ok");
+
+  // Left: Animated ATxmega board + 6 real live ADC channel bars + alarm status bar
+  let ctx = cP4Board, W = ctx.logicalW, H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p4BoardTitle, 14, 22);
+  drawXmegaBoard(ctx, 16, 44, 214, 156, uHw, adc[0], isAlarm);
+
+  const bx0 = 246, bw = W - 260, labels = ["PA0", "NTC", "PA2", "PA3", "PA4", "PA5"];
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "left";
+  ctx.fillText("12-bit ADC (COM8)", bx0, 52);
+  adc.forEach((val, i) => {
+    const ry = 68 + i * 23, norm = Math.max(0.02, Math.min(1, val / 2048));
+    ctx.fillStyle = i === 0 ? "#f59e0b" : "#a1a1aa";
+    ctx.font = "10.5px ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText(labels[i], bx0, ry + 11);
+    ctx.fillStyle = "#222228"; ctx.fillRect(bx0 + 34, ry + 2, bw - 74, 12);
+    ctx.fillStyle = i === 0 ? "#f59e0b" : "#52525b";
+    ctx.fillRect(bx0 + 34, ry + 2, (bw - 74) * norm, 12);
+    ctx.fillStyle = "#d4d4d8"; ctx.textAlign = "right";
+    ctx.fillText(String(Math.round(val)), W - 14, ry + 11);
+  });
+
+  // Unsupervised discovery + live status strip
+  ctx.fillStyle = isAlarm ? "rgba(239,68,68,0.14)" : "rgba(245,158,11,0.10)";
+  ctx.strokeStyle = isAlarm ? "#ef4444" : "#f59e0b"; ctx.lineWidth = 1.2;
+  ctx.fillRect(16, 222, W - 32, 32); ctx.strokeRect(16, 222, W - 32, 32);
+  ctx.fillStyle = isAlarm ? "#ef4444" : "#f59e0b";
+  ctx.font = "700 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(
+    isAlarm
+      ? `ALARM — cmd=${uCmd} vs hw=${uHw} (Surp ${surp.toFixed(2)} > ${P4.thresh.toFixed(2)})`
+      : `OK — cmd=${uCmd}, PA0=${adc[0]} (Surp ${surp.toFixed(2)} <= ${P4.thresh.toFixed(2)})`,
+    W * 0.5, 242
+  );
+
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.lineWidth = 1;
+  ctx.fillRect(16, 266, W - 32, 36); ctx.strokeRect(16, 266, W - 32, 36);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "600 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText(`50.0 Hz USB CDC · RTX 4060: ${P4.infer_ms.toFixed(2)} ms/frame · PA0 R²=${P4.skills[0].toFixed(3)}`, W * 0.5, 282);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillText(`Live AUROC: LeJEPA ${P4.overall.lejepa_auc.toFixed(3)} (AP ${P4.overall.lejepa_ap.toFixed(3)}) vs PA0-Z ${P4.overall.pa0_z_auc.toFixed(3)}`, W * 0.5, 297);
+
+  // Right: Stacked live 50Hz traces
+  ctx = cP4Trace; W = ctx.logicalW; H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  const padL = 44, padR = 14, cw = W - padL - padR;
+
+  // Segment shading on both subcharts
+  function drawSegBands(yT, yB) {
+    [[0, 200, "rgba(34,197,94,0.05)"], [200, 400, "rgba(245,158,11,0.06)"], [400, 600, "rgba(239,68,68,0.07)"], [600, N, "rgba(168,85,247,0.06)"]].forEach(([s, e, c]) => {
+      const x1 = padL + (s / (N - 1)) * cw, x2 = padL + (Math.min(e, N - 1) / (N - 1)) * cw;
+      ctx.fillStyle = c; ctx.fillRect(x1, yT, x2 - x1, yB - yT);
+    });
+  }
+
+  // Top subchart: normalized u_cmd (dashed) vs PA0 light (amber)
+  const y1T = 28, y1B = 142, ch1 = y1B - y1T;
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p4TopTrace, 14, 20);
+  drawSegBands(y1T, y1B);
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y1T, cw, ch1);
+  const pa0s = P4.adc.map(r => r[0]);
+  const pMin = Math.min(...pa0s) - 5, pMax = Math.max(...pa0s) + 5;
+  ctx.strokeStyle = "rgba(250,250,250,0.45)"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]); ctx.beginPath();
+  for (let i = 0; i <= p4Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y1B - (P4.u_cmd[i] / 255) * ch1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.9; ctx.beginPath();
+  for (let i = 0; i <= p4Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y1B - ((pa0s[i] - pMin) / Math.max(1, pMax - pMin)) * ch1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText(String(Math.round(pMax)), padL - 5, y1T + 9); ctx.fillText(String(Math.round(pMin)), padL - 5, y1B);
+
+  // Bottom subchart: LeJEPA Surprise vs threshold
+  const y2T = 184, y2B = 298, ch2 = y2B - y2T, maxS = Math.max(8, Math.ceil(Math.max(...P4.surp.slice(32))));
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 11px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(t.p4BotTrace, 14, 176);
+  drawSegBands(y2T, y2B);
+  ctx.strokeStyle = "#27272a"; ctx.strokeRect(padL, y2T, cw, ch2);
+  const thY = y2B - (P4.thresh / maxS) * ch2;
+  ctx.strokeStyle = "#fafafa"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, thY); ctx.lineTo(W - padR, thY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "right";
+  ctx.fillText(String(maxS), padL - 5, y2T + 9); ctx.fillText(P4.thresh.toFixed(1), padL - 5, thY + 3); ctx.fillText("0", padL - 5, y2B);
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.0; ctx.beginPath();
+  for (let i = 32; i <= p4Idx; i++) {
+    const x = padL + (i / (N - 1)) * cw, y = y2B - (Math.min(maxS, P4.surp[i]) / maxS) * ch2;
+    i === 32 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+// =========================================================================
+// PHASE 5 RENDERER (Siemens TIA Portal Preview Architecture)
+// =========================================================================
+function renderP5() {
+  let ctx = cP5Arch, W = ctx.logicalW, H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(lang === "pl" ? "Architektura pętli live: Siemens TIA Portal + LeJEPA" : "Closed-Loop Siemens TIA Portal Architecture", 14, 24);
+
+  function box(x, y, w, h, title, sub, hi) {
+    ctx.fillStyle = hi ? "rgba(245,158,11,0.10)" : "#111114";
+    ctx.strokeStyle = hi ? "#f59e0b" : "#3f3f46"; ctx.lineWidth = 1.4;
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = hi ? "#f59e0b" : "#fafafa"; ctx.font = "600 11.5px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(title, x + w / 2, y + 24);
+    ctx.fillStyle = "#a1a1aa"; ctx.font = "10px ui-monospace, monospace";
+    ctx.fillText(sub, x + w / 2, y + 42);
+  }
+  box(20, 52, 180, 58, "Siemens S7 / PLCSIM", "OB30 PID_Compact + Plant", false);
+  box(260, 52, 180, 58, "PyTorch LeJEPA", "RTX 4060 (<2 ms)", true);
+  box(20, 178, 180, 58, "TIA Trace CSV", "1–10 ms Offline Capture", false);
+  box(260, 178, 180, 58, "PLC DB_JEPA_Diag", "AnomalyScore + FaultFlag", true);
+
+  // Arrows
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(200, 74); ctx.lineTo(256, 74); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(260, 92); ctx.lineTo(204, 92); ctx.stroke();
+  ctx.strokeStyle = "#71717a"; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(200, 206); ctx.lineTo(256, 206); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(350, 110); ctx.lineTo(350, 176); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#a1a1aa"; ctx.font = "9.5px ui-monospace, monospace"; ctx.textAlign = "center";
+  ctx.fillText("OPC UA / S7 / Modbus", 230, 66);
+  ctx.fillText("Score + Fault", 230, 108);
+
+  ctx.fillStyle = "#111114"; ctx.strokeStyle = "#27272a"; ctx.fillRect(20, 260, W - 40, 42); ctx.strokeRect(20, 260, W - 40, 42);
+  ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.5px ui-monospace, monospace";
+  ctx.fillText("Watch-Table Faults: Valve Stiction · Sensor Drift · Load Jump", W * 0.5, 285);
+
+  ctx = cP5Spec; W = ctx.logicalW; H = ctx.logicalH;
+  ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#16161a"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4e4e7"; ctx.font = "600 12.5px Inter, system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(lang === "pl" ? "Planowane elementy (Faza 5)" : "Planned Deliverables (Phase 5)", 14, 24);
+  const items = [
+    ["Tier 1 (Offline)", "06_tia_portal_bridge.py — TIA Trace .csv parser"],
+    ["Tier 2 (OPC UA)", "asyncua client for S7-1500 / PLCSIM Advanced"],
+    ["Tier 2 (S7 / MB)", "python-snap7 (PUT/GET) & pymodbus TCP"],
+    ["SCL Reference", "plc/OB30_PlantSim.scl + DB_JEPA_Diag layout"],
+    ["Live Signals", "[Setpoint, ProcessValue, Output, LoadProxy]"],
+    ["Write-Back DB", "JEPA_AnomalyScore (REAL) + JEPA_FaultFlag (BOOL)"],
+  ];
+  items.forEach(([k, v], i) => {
+    const ry = 56 + i * 40;
+    ctx.strokeStyle = "#222228"; ctx.beginPath(); ctx.moveTo(16, ry - 12); ctx.lineTo(W - 16, ry - 12); ctx.stroke();
+    ctx.fillStyle = "#f59e0b"; ctx.font = "600 10.8px ui-monospace, monospace"; ctx.textAlign = "left";
+    ctx.fillText(k, 16, ry + 6);
+    ctx.fillStyle = "#d4d4d8"; ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.fillText(v, 138, ry + 6);
+  });
+}
+
+function renderAll() {
+  if (activePhase === "phase-00") renderP0();
+  if (activePhase === "phase-01") renderP1();
+  if (activePhase === "phase-02") renderP2();
+  if (activePhase === "phase-03") renderP3();
+  if (activePhase === "phase-04") renderP4();
+  if (activePhase === "phase-05") renderP5();
+}
+
+// --- Events ---
+document.getElementById("langPl").onclick = () => { lang = "pl"; applyI18n(); };
+document.getElementById("langEn").onclick = () => { lang = "en"; applyI18n(); };
+
+document.getElementById("btnP0Anim").onclick = () => {
+  p0Anim = !p0Anim;
+  if (p0Anim && p0Snap >= P0.sig_snaps.length - 1) p0Snap = 0;
+  document.getElementById("btnP0Anim").textContent = p0Anim ? I18N[lang].p0AnimStop : I18N[lang].p0AnimStart;
+};
+document.getElementById("p0Slider").oninput = e => { p0Anim = false; p0Snap = parseInt(e.target.value, 10); applyI18n(); };
+document.getElementById("btnP0Mode").onclick = () => { p0Mode = p0Mode === "scale" ? "batch" : "scale"; applyI18n(); };
+
+document.getElementById("btnP1Play").onclick = () => { p1Play = !p1Play; document.getElementById("btnP1Play").textContent = p1Play ? I18N[lang].pause : I18N[lang].play; };
+document.getElementById("btnP1Reset").onclick = () => { p1Idx = 0; renderP1(); };
+document.getElementById("selP1Fault").onchange = e => { p1Fault = e.target.value; p1Idx = 0; renderP1(); };
+document.getElementById("p1Slider").oninput = e => { p1Idx = parseInt(e.target.value, 10); renderP1(); };
+
+document.getElementById("btnP2S1").onclick = () => { p2Suite = 1; renderP2(); };
+document.getElementById("btnP2S2").onclick = () => { p2Suite = 2; renderP2(); };
+document.getElementById("btnP2S3").onclick = () => { p2Suite = 3; renderP2(); };
+
+document.getElementById("selP3Class").onchange = e => { p3Class = e.target.value; renderP3(); };
+document.getElementById("btnP3Amp").onclick = () => { p3UnitRms = !p3UnitRms; applyI18n(); };
+
+document.getElementById("btnP4Play").onclick = () => { p4Play = !p4Play; document.getElementById("btnP4Play").textContent = p4Play ? I18N[lang].pause : I18N[lang].play; };
+document.getElementById("btnP4Reset").onclick = () => { p4Idx = 32; renderP4(); };
+document.getElementById("btnP4J1").onclick = () => { p4Idx = 190; renderP4(); };
+document.getElementById("btnP4J2").onclick = () => { p4Idx = 390; renderP4(); };
+document.getElementById("btnP4J3").onclick = () => { p4Idx = 590; renderP4(); };
+document.getElementById("p4Slider").oninput = e => { p4Idx = parseInt(e.target.value, 10); renderP4(); };
+
+// Prev/Next navigation
+for (let i = 0; i <= 5; i++) {
+  if (i > 0) document.getElementById(`navP${i}Prev`).onclick = () => selectPhase(`phase-0${i - 1}`);
+  if (i < 5) document.getElementById(`navP${i}Next`).onclick = () => selectPhase(`phase-0${i + 1}`);
+}
+window.addEventListener("hashchange", () => {
+  const h = location.hash.slice(1);
+  if (VALID_PHASES.includes(h) && h !== activePhase) selectPhase(h);
+});
+
+applyI18n();
+selectPhase(activePhase);
+
+setInterval(() => {
+  if (activePhase === "phase-00" && p0Anim && P0 && (++p0Tick % 10 === 0)) {
+    if (p0Snap < P0.sig_snaps.length - 1) p0Snap++;
+    else { p0Anim = false; document.getElementById("btnP0Anim").textContent = I18N[lang].p0AnimStart; }
+    renderP0();
+  }
+  if (activePhase === "phase-01" && p1Play && P1) {
+    const N = P1.runs[p1Fault].t.length;
+    p1Idx = (p1Idx + 1) % N;
+    renderP1();
+  }
+  if (activePhase === "phase-04" && p4Play && P4) {
+    p4Idx = p4Idx + 1 >= P4.u_cmd.length ? 32 : p4Idx + 1;
+    renderP4();
+  }
+}, 50);
+</script>
 </body>
 </html>
