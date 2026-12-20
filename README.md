@@ -18,7 +18,7 @@ Instead of repeating standard image benchmarks, this research lab applies **LeJE
 
 1. **Pure-PyTorch SIGReg (`O(N)`):** Cramér-Wold random slicing + Epps-Pulley test written from scratch, benchmarked head-to-head against **VICReg**, **EMA-JEPA**, and **MSE Masked Autoencoders**.
 2. **Masked Temporal & Action-Conditioned LeJEPA:** Lightweight 1D Patch Conv/Transformer encoder designed to train rapidly on a single consumer GPU (NVIDIA RTX 4060, 8 GB VRAM).
-3. **Real Public Industrial Validation:** Unsupervised fault detection and linear probing on real bearing/motor vibration datasets (e.g., CWRU / Paderborn).
+3. **Real Public Industrial Validation:** Unsupervised fault detection and linear probing on real bearing vibration data (**CWRU 12 kHz**, dual-channel `DE+FE`, healthy `0–2 HP` → unseen `3 HP`).
 4. **Live Hardware & Industrial Bridges:**
    - **ATxmega256A3BU Xplained (USB CDC):** Live 50 Hz multi-sensor desk rig (`PA0` light sensor, `PA1` NTC thermistor, `PE4` PWM excitation, + 4 floating ADC distractors).
    - **Industrial PLC Bridge (OpenPLC v3 + Siemens TIA Portal):** Live 20 Hz closed-loop **OpenPLC v3** (`IEC 61131-3 ST` compiled with `matiec` over **Modbus TCP (`pymodbus`)**), plus **Siemens TIA Portal** support (**OPC UA (`asyncua`)**, **S7 (`python-snap7`)**, and offline **TIA Portal Trace CSV**), writing real-time anomaly scores and fault flags back into PLC registers (`AUROC = 0.950` vs static `|PV-SP|` alarm `0.531`).

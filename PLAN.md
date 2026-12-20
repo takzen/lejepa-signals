@@ -7,7 +7,7 @@ Build an experimental, from-scratch PyTorch lab exploring **LeJEPA** (*Provable 
 Core goals:
 - Understand and implement **SIGReg** (Sketched Isotropic Gaussian Regularization) from first principles with zero black-box SSL frameworks.
 - Test whether LeJEPA's theoretical guarantees hold up on messy, noisy, multi-channel engineering signals (high-frequency noise, distractor channels, non-stationary operating points, small batch sizes).
-- Move beyond toy benchmarks by connecting the trained model to **real desk hardware (ATxmega256A3BU)** and an **industrial PLC workflow (Siemens TIA Portal)**.
+- Move beyond toy benchmarks by connecting the trained model to **real desk hardware (ATxmega256A3BU)** and an **industrial PLC workflow (OpenPLC v3 Modbus TCP & Siemens TIA Portal)**.
 
 ---
 
